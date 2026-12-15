@@ -65,7 +65,6 @@
     <p id="saldo-valor" class="saldo-valor">$ 0</p>
     <p class="saldo-estado"><span class="punto"></span><span id="saldo-estado">Sin fondos</span></p>
     <div class="barra"><div id="saldo-barra" class="barra-relleno"></div></div>
-    <p id="saldo-meta" class="saldo-meta"></p>
   </section>
 
   <section class="resumen">
@@ -104,6 +103,11 @@
           <label for="fecha">Fecha</label>
           <input id="fecha" type="date" required>
         </div>
+      </div>
+
+      <div id="campo-nuevo-concepto" hidden>
+        <label for="nuevo-concepto">Nombre del nuevo concepto</label>
+        <input id="nuevo-concepto" type="text" maxlength="60" placeholder="Ej.: Construcción del templo">
       </div>
 
       <label for="descripcion">Descripción <span class="muted">(opcional)</span></label>

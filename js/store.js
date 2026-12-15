@@ -24,6 +24,7 @@ async function crearStoreFirebase() {
   });
 
   const colMovs   = fs.collection(db, "movimientos");
+  const colConceptos = fs.collection(db, "conceptos");
   const docAjuste = fs.doc(db, "ajustes", "general");
 
   return {
@@ -62,6 +63,15 @@ async function crearStoreFirebase() {
       return fs.deleteDoc(fs.doc(db, "movimientos", id));
     },
 
+    escucharConceptos(cb) {
+      return fs.onSnapshot(colConceptos, snap => {
+        cb(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+      }, () => cb([]));
+    },
+    agregarConcepto(tipo, nombre) {
+      return fs.addDoc(colConceptos, { tipo, nombre, creadoEn: fs.serverTimestamp() });
+    },
+
     escucharAjustes(cb) {
       return fs.onSnapshot(docAjuste, snap => {
         cb({ umbralVerde: UMBRAL_VERDE_INICIAL, ...(snap.exists() ? snap.data() : {}) });
@@ -76,7 +86,9 @@ async function crearStoreFirebase() {
 function crearStoreDemo() {
   const K_MOVS = "tesoreria-demo-movimientos";
   const K_AJUSTES = "tesoreria-demo-ajustes";
+  const K_CONCEPTOS = "tesoreria-demo-conceptos";
   const oyentesMovs = new Set();
+  const oyentesConceptos = new Set();
   const oyentesAjustes = new Set();
 
   const leer = (k, def) => {
@@ -110,6 +122,17 @@ function crearStoreDemo() {
     },
     async eliminarMovimiento(id) {
       escribir(K_MOVS, leer(K_MOVS, []).filter(m => m.id !== id)); avisarMovs();
+    },
+
+    escucharConceptos(cb) {
+      oyentesConceptos.add(cb); cb(leer(K_CONCEPTOS, []));
+      return () => oyentesConceptos.delete(cb);
+    },
+    async agregarConcepto(tipo, nombre) {
+      const conceptos = leer(K_CONCEPTOS, []);
+      conceptos.push({ id: crypto.randomUUID(), tipo, nombre });
+      escribir(K_CONCEPTOS, conceptos);
+      oyentesConceptos.forEach(cb => cb(conceptos));
     },
 
     escucharAjustes(cb) {

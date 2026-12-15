@@ -157,7 +157,6 @@ input:focus, select:focus { outline: 2px solid var(--primario); outline-offset: 
 .saldo-valor { font-size: clamp(2rem, 9vw, 2.6rem); font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin: 2px 0 6px; overflow-wrap: anywhere; }
 .saldo-estado { display: flex; align-items: center; gap: 8px; font-weight: 700; }
 .saldo-estado .punto { background: #fff; }
-.saldo-meta { font-size: .8rem; opacity: .85; margin-top: 6px; }
 
 .barra { height: 8px; background: rgba(255, 255, 255, .3); border-radius: 99px; margin-top: 14px; overflow: hidden; }
 .barra-relleno { height: 100%; width: 0; background: #fff; border-radius: 99px; transition: width .4s; }

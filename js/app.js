@@ -19,6 +19,7 @@ const fmtFecha = new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "shor
 
 let store;
 let movimientos = [];
+let conceptosExtra = [];
 let ajustes = { umbralVerde: 1 };
 let tipoActual = "ingreso";
 let filtroActual = "todos";
@@ -61,7 +62,6 @@ function render() {
   $("#saldo").dataset.estado = estado;
   $("#saldo-valor").textContent = fmt.format(saldo);
   $("#saldo-estado").textContent = ESTADOS[estado];
-  $("#saldo-meta").textContent = `Meta de fondo suficiente: ${fmt.format(ajustes.umbralVerde)}`;
   const pct = Math.max(0, Math.min(100, (saldo / ajustes.umbralVerde) * 100));
   $("#saldo-barra").style.width = `${pct}%`;
 
@@ -120,9 +120,44 @@ function renderLista() {
   }
 }
 
+const NUEVO = "__nuevo__";
+
+function conceptosDe(tipo) {
+  const extra = conceptosExtra
+    .filter(c => c.tipo === tipo)
+    .map(c => c.nombre)
+    .sort((a, b) => a.localeCompare(b, "es"));
+  return [...new Set([...CATEGORIAS[tipo], ...extra])];
+}
+
 function renderCategorias() {
   const sel = $("#categoria");
-  sel.replaceChildren(...CATEGORIAS[tipoActual].map(c => new Option(c, c)));
+  const anterior = sel.value;
+  sel.replaceChildren(
+    ...conceptosDe(tipoActual).map(c => new Option(c, c)),
+    new Option("➕ Crear nuevo concepto…", NUEVO)
+  );
+  if ([...sel.options].some(o => o.value === anterior)) sel.value = anterior;
+  mostrarCampoNuevo();
+}
+
+function mostrarCampoNuevo() {
+  const nuevo = $("#categoria").value === NUEVO;
+  $("#campo-nuevo-concepto").hidden = !nuevo;
+  return nuevo;
+}
+
+// Devuelve el nombre del concepto elegido, creando uno nuevo si hace falta.
+async function resolverConcepto() {
+  if ($("#categoria").value !== NUEVO) return $("#categoria").value;
+
+  const nombre = $("#nuevo-concepto").value.trim().replace(/\s+/g, " ");
+  if (!nombre) return null;
+  const existente = conceptosDe(tipoActual).find(c => c.toLowerCase() === nombre.toLowerCase());
+  if (existente) return existente;
+
+  await Promise.race([store.agregarConcepto(tipoActual, nombre), new Promise(r => setTimeout(r, 1500))]);
+  return nombre;
 }
 
 // ---------- Acciones ----------
@@ -139,22 +174,29 @@ async function guardar(ev) {
   ev.preventDefault();
   const monto = leerMonto($("#monto").value);
   if (monto <= 0) { toast("Escribe un monto mayor a cero", true); $("#monto").focus(); return; }
-
-  const mov = {
-    tipo: tipoActual,
-    monto,
-    categoria: $("#categoria").value,
-    descripcion: $("#descripcion").value.trim(),
-    fecha: $("#fecha").value || hoyISO()
-  };
+  if ($("#categoria").value === NUEVO && !$("#nuevo-concepto").value.trim()) {
+    toast("Escribe el nombre del nuevo concepto", true); $("#nuevo-concepto").focus(); return;
+  }
 
   const btn = $("#btn-guardar");
   btn.disabled = true;
   try {
+    const categoria = await resolverConcepto();
+    const mov = {
+      tipo: tipoActual,
+      monto,
+      categoria,
+      descripcion: $("#descripcion").value.trim(),
+      fecha: $("#fecha").value || hoyISO()
+    };
     // Con la caché offline de Firestore la escritura queda en cola si no hay internet.
     await Promise.race([store.agregarMovimiento(mov), new Promise(r => setTimeout(r, 1500))]);
     $("#monto").value = "";
     $("#descripcion").value = "";
+    $("#nuevo-concepto").value = "";
+    renderCategorias();
+    $("#categoria").value = categoria;
+    mostrarCampoNuevo();
     toast(tipoActual === "ingreso" ? "Ingreso registrado" : "Egreso registrado");
   } catch (e) {
     console.error(e);
@@ -217,7 +259,8 @@ function alEntrar(usuario) {
       console.error(e);
       toast("Sin permiso para ver los datos. Revisa las reglas de Firestore.", true);
     }),
-    store.escucharAjustes(a => { ajustes = a; render(); })
+    store.escucharAjustes(a => { ajustes = a; render(); }),
+    store.escucharConceptos(c => { conceptosExtra = c; renderCategorias(); })
   ];
   mostrar("app");
 }
@@ -298,6 +341,7 @@ async function iniciar() {
     renderLista();
   }));
   $("#form-mov").addEventListener("submit", guardar);
+  $("#categoria").addEventListener("change", () => { if (mostrarCampoNuevo()) $("#nuevo-concepto").focus(); });
   $("#form-login").addEventListener("submit", login);
   $("#btn-recuperar").addEventListener("click", recuperarClave);
   $("#btn-ver-clave").addEventListener("click", () => {

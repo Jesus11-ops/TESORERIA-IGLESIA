@@ -23,6 +23,16 @@ service cloud.firestore {
       allow update: if false;
     }
 
+    match /conceptos/{id} {
+      allow read, delete: if autorizado();
+      allow create: if autorizado()
+        && request.resource.data.tipo in ['ingreso', 'egreso']
+        && request.resource.data.nombre is string
+        && request.resource.data.nombre.size() > 0
+        && request.resource.data.nombre.size() <= 60;
+      allow update: if false;
+    }
+
     match /ajustes/{id} {
       allow read: if autorizado();
       allow write: if autorizado()

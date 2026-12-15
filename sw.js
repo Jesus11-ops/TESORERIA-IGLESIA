@@ -1,5 +1,5 @@
 // Service worker: permite instalar la app y abrirla sin internet.
-const CACHE = "tesoreria-v6";
+const CACHE = "tesoreria-v7";
 const ARCHIVOS = [
   "./",
   "./index.html",
