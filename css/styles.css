@@ -118,7 +118,8 @@ input:focus, select:focus { outline: 2px solid var(--primario); outline-offset: 
 
 .login { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
 .login-card { width: 100%; max-width: 380px; text-align: center; padding: 28px 22px; }
-.login-card img { margin-bottom: 8px; }
+.logo { border-radius: 12px; flex-shrink: 0; }
+.login-card .logo { border-radius: 20px; margin-bottom: 8px; }
 .login-card label, .login-card input { text-align: left; }
 .login-card .muted { font-size: .9rem; margin-bottom: 8px; }
 
