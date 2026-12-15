@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tesorería</title>
+  <meta name="description" content="Tesorería de la iglesia: ingresos, egresos y saldo.">
+  <meta name="theme-color" content="#1e3a5f">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Tesorería">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<div id="banner-demo" class="banner" hidden>
+  Modo de prueba: los datos se guardan solo en este dispositivo hasta configurar Firebase.
+</div>
+
+<p id="cargando" class="cargando">Cargando…</p>
+
+<!-- LOGIN -->
+<section id="vista-login" class="login" hidden>
+  <form id="form-login" class="card login-card">
+    <img src="icons/icon.svg" alt="" width="64" height="64">
+    <h1>Tesorería</h1>
+    <p class="muted nombre-iglesia"></p>
+
+    <label for="email">Correo electrónico</label>
+    <input id="email" type="email" autocomplete="username" required>
+
+    <label for="password">Contraseña</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+
+    <p id="login-error" class="error" hidden></p>
+    <button id="btn-login" class="btn btn-primario" type="submit">Ingresar</button>
+  </form>
+</section>
+
+<!-- APP -->
+<main id="vista-app" class="app" hidden>
+  <header class="top">
+    <div class="marca">
+      <img src="icons/icon.svg" alt="" width="40" height="40">
+      <div>
+        <h1>Tesorería</h1>
+        <p class="muted nombre-iglesia"></p>
+      </div>
+    </div>
+    <div class="acciones">
+      <button id="btn-instalar" class="btn btn-chico" type="button" hidden>Instalar app</button>
+      <button id="btn-ajustes" class="btn btn-icono" type="button" title="Ajustes" aria-label="Ajustes">⚙</button>
+      <button id="btn-salir" class="btn btn-icono" type="button" title="Cerrar sesión" aria-label="Cerrar sesión">⎋</button>
+    </div>
+  </header>
+
+  <section id="saldo" class="saldo" data-estado="rojo" aria-live="polite">
+    <p class="saldo-titulo">Saldo disponible</p>
+    <p id="saldo-valor" class="saldo-valor">$ 0</p>
+    <p class="saldo-estado"><span class="punto"></span><span id="saldo-estado">Sin fondos</span></p>
+    <div class="barra"><div id="saldo-barra" class="barra-relleno"></div></div>
+    <p id="saldo-meta" class="saldo-meta"></p>
+  </section>
+
+  <section class="resumen">
+    <div class="card total total-ingreso">
+      <p class="muted">Ingresos</p>
+      <p id="total-ingresos" class="total-valor">$ 0</p>
+      <p id="cuenta-ingresos" class="muted chico">0 movimientos</p>
+    </div>
+    <div class="card total total-egreso">
+      <p class="muted">Egresos</p>
+      <p id="total-egresos" class="total-valor">$ 0</p>
+      <p id="cuenta-egresos" class="muted chico">0 movimientos</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Nuevo movimiento</h2>
+    <form id="form-mov" data-tipo="ingreso">
+      <div class="selector" role="group" aria-label="Tipo de movimiento">
+        <button type="button" data-tipo="ingreso" aria-pressed="true">Ingreso</button>
+        <button type="button" data-tipo="egreso" aria-pressed="false">Egreso</button>
+      </div>
+
+      <label for="monto">Monto</label>
+      <div class="campo-monto">
+        <span>$</span>
+        <input id="monto" type="text" inputmode="numeric" autocomplete="off" placeholder="0" required>
+      </div>
+
+      <div class="fila">
+        <div>
+          <label for="categoria">Concepto</label>
+          <select id="categoria"></select>
+        </div>
+        <div>
+          <label for="fecha">Fecha</label>
+          <input id="fecha" type="date" required>
+        </div>
+      </div>
+
+      <label for="descripcion">Descripción <span class="muted">(opcional)</span></label>
+      <input id="descripcion" type="text" maxlength="200" placeholder="Ej.: Culto dominical">
+
+      <button id="btn-guardar" class="btn btn-primario" type="submit">Registrar ingreso</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="lista-cabecera">
+      <h2>Movimientos</h2>
+      <div class="filtros" role="group" aria-label="Filtrar">
+        <button type="button" data-filtro="todos" aria-pressed="true">Todos</button>
+        <button type="button" data-filtro="ingreso" aria-pressed="false">Ingresos</button>
+        <button type="button" data-filtro="egreso" aria-pressed="false">Egresos</button>
+      </div>
+    </div>
+    <ul id="lista" class="lista"></ul>
+    <p id="lista-vacia" class="muted vacio">Aún no hay movimientos registrados.</p>
+  </section>
+
+  <footer class="pie muted chico">Sesión: <span id="usuario"></span></footer>
+</main>
+
+<dialog id="dlg-ajustes">
+  <form id="form-ajustes">
+    <h2>Ajustes</h2>
+    <label for="umbral">Fondo suficiente a partir de</label>
+    <div class="campo-monto">
+      <span>$</span>
+      <input id="umbral" type="text" inputmode="numeric" required>
+    </div>
+    <ul class="leyenda">
+      <li><span class="punto verde"></span>Verde: saldo igual o mayor a este monto</li>
+      <li><span class="punto naranja"></span>Naranja: saldo positivo pero menor</li>
+      <li><span class="punto rojo"></span>Rojo: saldo en cero o negativo</li>
+    </ul>
+    <div class="dlg-botones">
+      <button id="btn-cancelar-ajustes" class="btn" type="button">Cancelar</button>
+      <button class="btn btn-primario" type="submit">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status"></div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

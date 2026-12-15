@@ -1,0 +1,32 @@
+rules_version = '2';
+
+// Solo los correos de esta lista pueden ver y registrar movimientos.
+// Para dar acceso a otra persona: agrega su correo aquí y vuelve a publicar las reglas.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function autorizado() {
+      return request.auth != null && request.auth.token.email in [
+        'castellano11jesus@gmail.com'
+      ];
+    }
+
+    match /movimientos/{id} {
+      allow read, delete: if autorizado();
+      allow create: if autorizado()
+        && request.resource.data.tipo in ['ingreso', 'egreso']
+        && request.resource.data.monto is number
+        && request.resource.data.monto > 0
+        && request.resource.data.categoria is string
+        && request.resource.data.fecha is string;
+      allow update: if false;
+    }
+
+    match /ajustes/{id} {
+      allow read: if autorizado();
+      allow write: if autorizado()
+        && request.resource.data.umbralVerde is number
+        && request.resource.data.umbralVerde > 0;
+    }
+  }
+}
