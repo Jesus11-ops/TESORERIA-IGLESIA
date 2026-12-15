@@ -11,7 +11,7 @@ export const firebaseConfig = {
   appId:             "1:1008921049162:web:8d027b2f176cce8cfb4eb3"
 };
 
-export const NOMBRE_IGLESIA = "Iglesia Pentecostal Unida de Colombia";
+export const NOMBRE_IGLESIA = "IPUC Central Sahagún – Distrito 27";
 
 // Saldo a partir del cual el fondo se muestra en VERDE (se puede cambiar desde Ajustes).
 export const UMBRAL_VERDE_INICIAL = 1000000;
