@@ -7,6 +7,7 @@ service cloud.firestore {
 
     function autorizado() {
       return request.auth != null && request.auth.token.email in [
+        'tesoreria@gmail.com',
         'castellano11jesus@gmail.com'
       ];
     }

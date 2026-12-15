@@ -1,15 +1,14 @@
 // Configuración de Firebase.
-// 1. Crea el proyecto en https://console.firebase.google.com con castellano11jesus@gmail.com
-// 2. Agrega una app web (</>) y copia aquí los valores que te da Firebase.
-// Mientras apiKey diga "PEGAR_AQUI" la app funciona en MODO DE PRUEBA:
-// los datos se guardan solo en este dispositivo.
+// Proyecto: tesoreria-iglesia-ipuc (cuenta samircastellano11@gmail.com).
+// Si apiKey dijera "PEGAR_AQUI" la app funcionaría en MODO DE PRUEBA:
+// los datos se guardarían solo en este dispositivo.
 export const firebaseConfig = {
-  apiKey:            "PEGAR_AQUI",
-  authDomain:        "",
-  projectId:         "",
-  storageBucket:     "",
-  messagingSenderId: "",
-  appId:             ""
+  apiKey:            "AIzaSyBaNa9HaaNjprwqz675-qoUhqLAOxAm1dc",
+  authDomain:        "tesoreria-iglesia-ipuc.firebaseapp.com",
+  projectId:         "tesoreria-iglesia-ipuc",
+  storageBucket:     "tesoreria-iglesia-ipuc.firebasestorage.app",
+  messagingSenderId: "1008921049162",
+  appId:             "1:1008921049162:web:8d027b2f176cce8cfb4eb3"
 };
 
 export const NOMBRE_IGLESIA = "Iglesia Pentecostal Unida de Colombia";

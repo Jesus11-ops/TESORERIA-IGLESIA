@@ -245,6 +245,18 @@ async function login(ev) {
   }
 }
 
+async function recuperarClave() {
+  const email = $("#email").value.trim();
+  if (!email) { toast("Escribe primero tu correo", true); $("#email").focus(); return; }
+  try {
+    await store.recuperarClave(email);
+    toast("Te enviamos un correo para crear una nueva contraseña");
+  } catch (e) {
+    console.error(e);
+    toast("No se pudo enviar el correo", true);
+  }
+}
+
 // ---------- Instalación como app ----------
 
 let eventoInstalar = null;
@@ -281,6 +293,7 @@ async function iniciar() {
   }));
   $("#form-mov").addEventListener("submit", guardar);
   $("#form-login").addEventListener("submit", login);
+  $("#btn-recuperar").addEventListener("click", recuperarClave);
   $("#form-ajustes").addEventListener("submit", guardarAjustes);
   $("#btn-ajustes").addEventListener("click", abrirAjustes);
   $("#btn-cancelar-ajustes").addEventListener("click", () => $("#dlg-ajustes").close());

@@ -11,22 +11,18 @@ App web instalable (PWA) para la tesorería de la iglesia. Por ahora:
   - La meta se cambia desde el botón ⚙ (Ajustes).
 - Se puede **instalar** en el celular o el computador y abrir sin internet. Los cambios se sincronizan cuando vuelve la conexión.
 
-Sin Firebase configurado, la app funciona en **modo de prueba**: los datos se guardan solo en ese dispositivo.
+## Firebase
 
-## Conectar Firebase (una sola vez)
+- Proyecto: **`tesoreria-iglesia-ipuc`**, creado en la cuenta de Google **samircastellano11@gmail.com**.
+- Consola: <https://console.firebase.google.com/project/tesoreria-iglesia-ipuc>
+- Usuarios de la app: **tesoreria@gmail.com** y **castellano11jesus@gmail.com** (inicio de sesión con correo y contraseña).
+- Las reglas de [`firestore.rules`](firestore.rules) solo dejan leer y escribir a los correos de su lista.
 
-Hazlo con la cuenta **castellano11jesus@gmail.com**.
+Para dar acceso a otra persona (por ejemplo, un pastor o un auxiliar de tesorería):
 
-1. Entra a <https://console.firebase.google.com> y crea un proyecto (por ejemplo `tesoreria-iglesia`). Google Analytics no es necesario.
-2. **Authentication** → Comenzar → **Correo electrónico/contraseña** → Habilitar.
-3. **Authentication → Usuarios → Agregar usuario**: crea `castellano11jesus@gmail.com` con una contraseña. Con ese correo y esa contraseña se entra a la app.
-4. **Authentication → Configuración → Dominios autorizados → Agregar dominio**: `jesus11-ops.github.io`.
-5. **Firestore Database** → Crear base de datos → modo de producción → ubicación `southamerica-east1` o `us-central1`.
-6. **Firestore → Reglas**: borra lo que hay, pega el contenido de [`firestore.rules`](firestore.rules) y dale **Publicar**.
-7. **Configuración del proyecto (⚙) → Tus apps → Web (`</>`)**: registra la app y copia los valores de `firebaseConfig` en [`js/firebase-config.js`](js/firebase-config.js), en lugar de `PEGAR_AQUI` y los campos vacíos.
-8. Sube el cambio a GitHub. En un par de minutos la app pide iniciar sesión y guarda todo en Firebase.
-
-Para dar acceso a otra persona (por ejemplo, un pastor o un auxiliar de tesorería), créale un usuario en Authentication y agrega su correo a la lista de `firestore.rules`.
+1. Consola → **Authentication → Usuarios → Agregar usuario** con su correo y una contraseña.
+2. Agrega su correo a la lista de `firestore.rules` y publica las reglas:
+   `firebase deploy --only firestore:rules --project tesoreria-iglesia-ipuc`
 
 ## Instalar en el celular
 

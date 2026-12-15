@@ -38,6 +38,10 @@ async function crearStoreFirebase() {
     logout() {
       return authMod.signOut(auth);
     },
+    recuperarClave(email) {
+      auth.languageCode = "es";
+      return authMod.sendPasswordResetEmail(auth, email);
+    },
 
     escucharMovimientos(cb, onError) {
       return fs.onSnapshot(colMovs, snap => {
@@ -93,6 +97,7 @@ function crearStoreDemo() {
     onAuth(cb) { cb({ email: "modo de prueba" }); return () => {}; },
     async login() {},
     async logout() {},
+    async recuperarClave() {},
 
     escucharMovimientos(cb) {
       oyentesMovs.add(cb); avisarMovs();

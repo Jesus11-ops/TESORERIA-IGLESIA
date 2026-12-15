@@ -109,6 +109,7 @@ input:focus, select:focus { outline: 2px solid var(--primario); outline-offset: 
 .btn-chico { min-height: 36px; padding: 6px 12px; font-size: .85rem; }
 
 .error { color: var(--rojo); font-size: .9rem; margin-top: 12px; }
+.btn-enlace { font: inherit; font-size: .85rem; background: none; border: 0; color: var(--primario); text-decoration: underline; margin-top: 14px; padding: 6px; cursor: pointer; }
 
 /* ---------- Login ---------- */
 
