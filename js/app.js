@@ -236,9 +236,15 @@ async function login(ev) {
   const btn = $("#btn-login");
   btn.disabled = true;
   try {
-    await store.login($("#email").value.trim(), $("#password").value);
+    await store.login($("#email").value.trim().toLowerCase(), $("#password").value.trim());
   } catch (e) {
-    err.textContent = "Correo o contraseña incorrectos";
+    console.error(e);
+    const codigo = e.code || "";
+    err.textContent =
+      codigo.includes("network") ? "Sin conexión a internet. Intenta de nuevo." :
+      codigo.includes("too-many-requests") ? "Demasiados intentos. Espera unos minutos." :
+      codigo.includes("invalid-email") ? "El correo no es válido." :
+      "Correo o contraseña incorrectos";
     err.hidden = false;
   } finally {
     btn.disabled = false;
@@ -294,6 +300,10 @@ async function iniciar() {
   $("#form-mov").addEventListener("submit", guardar);
   $("#form-login").addEventListener("submit", login);
   $("#btn-recuperar").addEventListener("click", recuperarClave);
+  $("#btn-ver-clave").addEventListener("click", () => {
+    const p = $("#password");
+    p.type = p.type === "password" ? "text" : "password";
+  });
   $("#form-ajustes").addEventListener("submit", guardarAjustes);
   $("#btn-ajustes").addEventListener("click", abrirAjustes);
   $("#btn-cancelar-ajustes").addEventListener("click", () => $("#dlg-ajustes").close());
