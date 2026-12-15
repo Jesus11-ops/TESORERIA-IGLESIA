@@ -1,5 +1,5 @@
 // Service worker: permite instalar la app y abrirla sin internet.
-const CACHE = "tesoreria-v3";
+const CACHE = "tesoreria-v4";
 const ARCHIVOS = [
   "./",
   "./index.html",
@@ -31,9 +31,10 @@ self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
 
   // Archivos propios: primero la red (para recibir actualizaciones), si falla la caché.
+  // "no-cache" obliga a preguntarle al servidor y no usar la copia vieja del navegador.
   if (url.origin === self.location.origin) {
     e.respondWith(
-      fetch(e.request)
+      fetch(e.request, { cache: "no-cache" })
         .then(r => {
           const copia = r.clone();
           caches.open(CACHE).then(c => c.put(e.request, copia));
