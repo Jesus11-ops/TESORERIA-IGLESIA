@@ -62,6 +62,7 @@ function render() {
   $("#saldo").dataset.estado = estado;
   $("#saldo-valor").textContent = fmt.format(saldo);
   $("#saldo-estado").textContent = ESTADOS[estado];
+  $("#saldo-meta").textContent = `Meta de fondo suficiente: ${fmt.format(ajustes.umbralVerde)}`;
   const pct = Math.max(0, Math.min(100, (saldo / ajustes.umbralVerde) * 100));
   $("#saldo-barra").style.width = `${pct}%`;
 
