@@ -422,3 +422,37 @@ input[type="search"] { margin-top: 4px; }
 .consejo-atencion { border-left-color: var(--naranja); }
 .consejo-alerta { border-left-color: var(--rojo); }
 .consejo-info { border-left-color: var(--primario); }
+
+/* ---------- Apuntes ---------- */
+
+textarea {
+  width: 100%; font: inherit; color: inherit; background: var(--card);
+  border: 1px solid var(--borde); border-radius: 10px; padding: 10px 12px; resize: vertical; min-height: 64px;
+}
+textarea:focus { outline: 2px solid var(--primario); outline-offset: 1px; }
+.check { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.check input { width: 20px; min-height: 20px; height: 20px; }
+
+.card-preguntas { border-top: 4px solid var(--primario); }
+.agregar-entrada { display: grid; gap: 8px; margin-top: 10px; }
+.agregar-entrada .btn-primario { margin-top: 0; }
+
+.entradas { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.entrada { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; background: var(--fondo); border-radius: 10px; }
+.entrada-check { width: 22px; height: 22px; min-height: 22px; margin-top: 2px; flex-shrink: 0; accent-color: var(--verde); }
+.entrada-cuerpo { flex: 1; min-width: 0; }
+.entrada-texto { white-space: pre-wrap; overflow-wrap: anywhere; }
+.entrada-respuesta { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--verde); font-size: .88rem; margin-top: 4px; }
+.entrada-hecha .entrada-texto { color: var(--muted); text-decoration: line-through; }
+.entrada-acciones { display: flex; gap: 2px; flex-shrink: 0; }
+.btn-mini { border: 0; background: none; color: var(--muted); width: 30px; height: 30px; border-radius: 8px; cursor: pointer; font-size: .95rem; }
+.btn-mini:hover { background: var(--card); color: var(--texto); }
+.btn-texto-rojo { color: var(--rojo); }
+
+.apuntes { display: grid; gap: 8px; margin-top: 10px; }
+.apunte { border: 1px solid var(--borde); border-radius: 12px; padding: 10px 12px; }
+.apunte > summary { cursor: pointer; list-style: none; display: grid; gap: 2px; }
+.apunte > summary::-webkit-details-marker { display: none; }
+.apunte-titulo { font-weight: 700; }
+.apunte-titulo::before { content: "▸ "; color: var(--muted); }
+.apunte[open] .apunte-titulo::before { content: "▾ "; }

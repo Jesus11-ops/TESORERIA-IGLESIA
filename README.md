@@ -20,6 +20,7 @@ App web instalable (PWA) para la tesorería de la IPUC Central Sahagún – Dist
   - Muestra cuántos meses debe cada creyente y cuánto dinero es, lo recogido por mes y por año, y el total por cobrar.
   - Cada pago entra solo a la Caja general como ingreso "Votos".
 
+- **📝 Apuntes**: notas con título a las que se les agregan entradas con fecha cuando haga falta (por ejemplo, "Ofrenda por Nequi martes"). Incluye el apunte fijo **Preguntas al pastor**, donde cada pregunta se marca como respondida y se le puede anotar la respuesta.
 - **💡 Para mejorar** (en la Caja general, Ofrendas y Votos): observaciones automáticas en verde, naranja o rojo, por ejemplo el porcentaje de la meta, la comparación con el mes anterior, a quién visitar, la directiva que no llegó a su presupuesto, el mayor gasto y para cuántos meses alcanza el fondo.
 - **Votos: metas**: meta del mes (la suma de los votos de quienes ya empezaron), meta del año, porcentaje recogido con barra y gráfica mes a mes.
 - **📄 Reportes** (en la Caja general y en cada módulo): se elige por mes o por año, y luego:
@@ -58,6 +59,7 @@ js/reportes.js            Reportes: imprimir / PDF y Excel (lo usan todas las pa
 js/store.js               Datos: Firebase (Auth + Firestore) o modo de prueba
 js/modulos/ofrendas.js    Módulo Ofrendas por culto
 js/modulos/votos.js       Módulo Votos mensuales
+js/modulos/apuntes.js     Módulo Apuntes (incluye Preguntas al pastor)
 js/firebase-config.js     Configuración de Firebase y nombre de la iglesia
 manifest.webmanifest      Datos para instalar como app
 sw.js                     Funcionamiento sin internet (subir CACHE en cada cambio)
@@ -78,6 +80,8 @@ firestore.rules           Reglas de seguridad de la base de datos
 - `ofrendas`: `{ cultoId, nombre, directiva, fecha, presupuesto, monto }`
 - `creyentes`: `{ nombre, voto, inicio: "AAAA-MM" }`
 - `votosPagos/<creyenteId>_<año>_<mes>`: `{ creyenteId, nombre, anio, mes (1-12), monto, fecha }`
+- `apuntes`: `{ titulo, fijo, actualizadoEn }` (el fijo tiene id `preguntas-pastor`)
+- `apuntesEntradas`: `{ apunteId, texto, fecha, hecho, respuesta? }`
 - `ajustes/general`: `{ umbralVerde }`
 
 ## Probar en el computador

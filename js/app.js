@@ -6,10 +6,11 @@ import {
 } from "./util.js";
 import { crearModuloOfrendas } from "./modulos/ofrendas.js";
 import { crearModuloVotos } from "./modulos/votos.js";
+import { crearModuloApuntes } from "./modulos/apuntes.js";
 import { abrirReportes } from "./reportes.js";
 
 // Módulos (recuadros). Para agregar uno nuevo: crear js/modulos/<nombre>.js y sumarlo aquí.
-const MODULOS = [crearModuloOfrendas(), crearModuloVotos()];
+const MODULOS = [crearModuloOfrendas(), crearModuloVotos(), crearModuloApuntes()];
 
 const CATEGORIAS = {
   ingreso: ["Diezmos", "Ofrendas", "Votos", "Primicias", "Donaciones", "Actividades y eventos", "Otros ingresos"],
@@ -496,4 +497,12 @@ iniciar().catch(e => {
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch(console.error));
+  // Cuando se publica una versión nueva, recargar una vez para usarla de inmediato.
+  const habiaVersion = Boolean(navigator.serviceWorker.controller);
+  let recargando = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!habiaVersion || recargando) return;
+    recargando = true;
+    location.reload();
+  });
 }

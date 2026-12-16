@@ -73,6 +73,20 @@ service cloud.firestore {
         && montoValido('monto');
     }
 
+    // Módulo: apuntes.
+    match /apuntes/{id} {
+      allow read, delete: if autorizado();
+      allow create, update: if autorizado() && textoValido('titulo', 100);
+    }
+
+    match /apuntesEntradas/{id} {
+      allow read, delete: if autorizado();
+      allow create, update: if autorizado()
+        && datos().apunteId is string
+        && textoValido('texto', 2000)
+        && datos().fecha is string;
+    }
+
     match /ajustes/{id} {
       allow read: if autorizado();
       allow write: if autorizado()
