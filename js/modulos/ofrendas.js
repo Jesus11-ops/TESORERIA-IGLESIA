@@ -358,6 +358,61 @@ export function crearModuloOfrendas() {
       ];
     },
 
+    generarReporte(p) {
+      const lista = ofrendas
+        .filter(o => o.fecha.startsWith(p.prefijo))
+        .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.creadoEn - b.creadoEn);
+      const conPresupuesto = lista.filter(o => o.presupuesto > 0);
+      const cumplidos = conPresupuesto.filter(o => o.monto >= o.presupuesto).length;
+      const total = lista.reduce((s, o) => s + o.monto, 0);
+      const totalPresupuesto = conPresupuesto.reduce((s, o) => s + o.presupuesto, 0);
+
+      const porDirectiva = new Map();
+      for (const o of lista) {
+        const d = porDirectiva.get(o.directiva) || { cultos: 0, presupuesto: 0, total: 0, cumplidos: 0, conPresupuesto: 0 };
+        d.cultos++; d.total += o.monto; d.presupuesto += o.presupuesto || 0;
+        if (o.presupuesto > 0) { d.conPresupuesto++; if (o.monto >= o.presupuesto) d.cumplidos++; }
+        porDirectiva.set(o.directiva, d);
+      }
+
+      return {
+        titulo: "Ofrendas por culto",
+        subtitulo: p.etiqueta,
+        resumen: [
+          ["Total de ofrendas", total],
+          ["Presupuesto de esos cultos", totalPresupuesto],
+          ["Diferencia (ofrendas − presupuesto)", total - totalPresupuesto],
+          ["Cultos registrados", String(lista.length)],
+          ["Llegaron al presupuesto", conPresupuesto.length ? `${cumplidos} de ${conPresupuesto.length}` : "—"]
+        ],
+        tablas: [
+          {
+            titulo: "Por directiva",
+            columnas: [
+              { titulo: "Directiva" }, { titulo: "Cultos" }, { titulo: "Presupuesto", dinero: true },
+              { titulo: "Recogido", dinero: true }, { titulo: "Diferencia", dinero: true }, { titulo: "Cumplieron" }
+            ],
+            filas: [...porDirectiva].sort((a, b) => b[1].total - a[1].total).map(([nombre, d]) => [
+              nombre, String(d.cultos), d.presupuesto, d.total, d.total - d.presupuesto,
+              d.conPresupuesto ? `${d.cumplidos} de ${d.conPresupuesto}` : "—"
+            ])
+          },
+          {
+            titulo: "Ofrendas culto a culto",
+            columnas: [
+              { titulo: "Fecha" }, { titulo: "Culto" }, { titulo: "Directiva" }, { titulo: "Presupuesto", dinero: true },
+              { titulo: "Ofrenda", dinero: true }, { titulo: "Diferencia", dinero: true }, { titulo: "Resultado" }
+            ],
+            filas: lista.map(o => [
+              fechaLegible(o.fecha), o.nombre, o.directiva, o.presupuesto || "", o.monto,
+              o.presupuesto ? o.monto - o.presupuesto : "", evaluarOfrenda(o.monto, o.presupuesto).texto
+            ]),
+            totales: ["Totales", "", "", totalPresupuesto, total, "", ""]
+          }
+        ]
+      };
+    },
+
     resumen() {
       const delMes = ofrendasDelMes(mesActualISO());
       const conPresupuesto = delMes.filter(o => o.presupuesto > 0);

@@ -388,6 +388,80 @@ export function crearModuloVotos() {
       ];
     },
 
+    generarReporte(p) {
+      const ordenados = [...creyentes].sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+      const deudaTotal = ordenados.reduce((s, c) => s + deudaDe(c).monto, 0);
+
+      if (p.tipo === "mes") {
+        const { año, mes } = p;
+        const activos = ordenados.filter(c => estadoMes(c, año, mes, false, hoy) !== "na");
+        const pagaron = activos.filter(c => pagoDe(c, año, mes));
+        const noPagaron = activos.filter(c => !pagoDe(c, año, mes));
+        const { total } = totalMes(año, mes);
+        return {
+          titulo: "Votos mensuales",
+          subtitulo: p.etiqueta,
+          resumen: [
+            [`Recogido en ${MESES[mes].toLowerCase()} ${año}`, total],
+            ["Creyentes que pagaron", `${pagaron.length} de ${activos.length}`],
+            ["Total por cobrar (meses atrasados, a hoy)", deudaTotal]
+          ],
+          tablas: [
+            {
+              titulo: "Pagaron",
+              columnas: [{ titulo: "Nombre" }, { titulo: "Voto mensual", dinero: true }, { titulo: "Pagó", dinero: true }, { titulo: "Fecha de pago" }],
+              filas: pagaron.map(c => { const pg = pagoDe(c, año, mes); return [c.nombre, c.voto || "", pg.monto, fechaLegible(pg.fecha)]; }),
+              totales: ["Total", "", total, ""]
+            },
+            {
+              titulo: "No han pagado",
+              columnas: [
+                { titulo: "Nombre" }, { titulo: "Voto mensual", dinero: true }, { titulo: "Estado del mes" },
+                { titulo: "Meses que debe (total)" }, { titulo: "Debe en total", dinero: true }
+              ],
+              filas: noPagaron.map(c => {
+                const d = deudaDe(c);
+                return [c.nombre, c.voto || "", ESTADOS[estadoMes(c, año, mes, false, hoy)].texto, String(d.meses), d.monto];
+              })
+            }
+          ]
+        };
+      }
+
+      const { año } = p;
+      let totalAño = 0;
+      const totalesMes = MESES.map((_, m) => { const t = totalMes(año, m).total; totalAño += t; return t; });
+      return {
+        titulo: "Votos mensuales",
+        subtitulo: p.etiqueta,
+        horizontal: true,
+        resumen: [
+          [`Recogido en ${año}`, totalAño],
+          ["Creyentes registrados", String(ordenados.length)],
+          ["Total por cobrar (meses atrasados, a hoy)", deudaTotal]
+        ],
+        tablas: [{
+          titulo: `Votos ${año}`,
+          columnas: [
+            { titulo: "Nombre" }, { titulo: "Voto", dinero: true },
+            ...MESES_CORTOS.map(m => ({ titulo: m, dinero: true })),
+            { titulo: "Total pagado", dinero: true }, { titulo: "Meses que debe" }
+          ],
+          filas: ordenados.map(c => {
+            let pagado = 0;
+            const meses = MESES.map((_, m) => {
+              const pg = pagoDe(c, año, m);
+              if (pg) { pagado += pg.monto; return pg.monto; }
+              const e = estadoMes(c, año, m, false, hoy);
+              return e === "atrasado" ? "Debe" : e === "mitad" ? "Pendiente" : "";
+            });
+            return [c.nombre, c.voto || "", ...meses, pagado, String(deudaDe(c).meses)];
+          }),
+          totales: ["Total del mes", "", ...totalesMes, totalAño, ""]
+        }]
+      };
+    },
+
     resumen() {
       const { total } = totalMes(hoy.getFullYear(), hoy.getMonth());
       const conDeuda = creyentes.filter(c => deudaDe(c).meses > 0).length;

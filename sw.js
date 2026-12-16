@@ -1,5 +1,5 @@
 // Service worker: permite instalar la app y abrirla sin internet.
-const CACHE = "tesoreria-v9";
+const CACHE = "tesoreria-v10";
 const ARCHIVOS = [
   "./",
   "./index.html",
@@ -8,6 +8,7 @@ const ARCHIVOS = [
   "./js/store.js",
   "./js/firebase-config.js",
   "./js/util.js",
+  "./js/reportes.js",
   "./js/modulos/ofrendas.js",
   "./js/modulos/votos.js",
   "./manifest.webmanifest",
@@ -48,8 +49,8 @@ self.addEventListener("fetch", e => {
     return;
   }
 
-  // Librerías de Firebase: primero la caché.
-  if (url.hostname === "www.gstatic.com") {
+  // Librerías (Firebase, Excel): primero la caché.
+  if (url.hostname === "www.gstatic.com" || url.hostname === "cdn.jsdelivr.net") {
     e.respondWith(
       caches.match(e.request).then(hit => hit || fetch(e.request).then(r => {
         const copia = r.clone();

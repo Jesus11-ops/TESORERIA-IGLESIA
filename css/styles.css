@@ -346,3 +346,43 @@ input[type="search"] { margin-top: 4px; }
 .al-dia { color: var(--verde); font-weight: 700; }
 .tabla-votos tfoot th, .tabla-votos tfoot td { font-weight: 700; font-size: .75rem; border-bottom: 0; }
 .total-mes { color: var(--ingreso); }
+
+/* ---------- Reportes ---------- */
+
+.titulo-con-accion { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.mod-cabecera h2 { flex: 1; min-width: 0; }
+.botones-reporte { display: grid; gap: 10px; margin-top: 18px; }
+.botones-reporte .btn-primario { margin-top: 0; }
+.btn-excel { background: #1d6f42; border-color: #1d6f42; color: #fff; }
+.dlg-uno { grid-template-columns: 1fr; }
+
+#reporte-impresion { display: none; }
+
+@media print {
+  @page { margin: 14mm 12mm; }
+  @page horizontal { size: landscape; margin: 10mm; }
+  .rep-horizontal { page: horizontal; }
+  .rep-horizontal .rep-tabla { font-size: 8pt; }
+  html, body { background: #fff !important; color: #000 !important; }
+  body > *:not(#reporte-impresion) { display: none !important; }
+  #reporte-impresion { display: block; color: #000; font: 10.5pt/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .rep-cabecera { display: flex; align-items: center; gap: 14px; border-bottom: 2px solid #1c1f8a; padding-bottom: 10px; margin-bottom: 14px; }
+  .rep-cabecera img { border-radius: 10px; }
+  .rep-cabecera h1 { font-size: 17pt; margin: 0; }
+  .rep-cabecera p { margin: 0; color: #333; }
+  .rep-periodo { font-weight: 700; color: #1c1f8a !important; }
+  .rep-resumen { border-collapse: collapse; margin-bottom: 16px; min-width: 60%; }
+  .rep-resumen th, .rep-resumen td { padding: 4px 10px; border: 1px solid #bbb; text-align: left; }
+  .rep-resumen th { background: #f1f2f8; font-weight: 600; }
+  .rep-resumen td { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .rep-seccion { margin-top: 14px; }
+  .rep-seccion h2 { font-size: 12pt; margin: 0 0 6px; color: #1c1f8a; }
+  .rep-tabla { width: 100%; border-collapse: collapse; font-size: 9pt; }
+  .rep-tabla th, .rep-tabla td { border: 1px solid #bbb; padding: 3px 5px; text-align: left; vertical-align: top; }
+  .rep-tabla thead th { background: #1c1f8a; color: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .rep-tabla tfoot td { font-weight: 700; background: #f1f2f8; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .rep-tabla .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rep-tabla tr { break-inside: avoid; }
+  .rep-vacio { color: #555; font-style: italic; }
+  .rep-pie { margin-top: 18px; font-size: 8.5pt; color: #555; border-top: 1px solid #ccc; padding-top: 6px; }
+}

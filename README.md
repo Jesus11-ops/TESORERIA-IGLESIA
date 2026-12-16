@@ -20,7 +20,12 @@ App web instalable (PWA) para la tesorería de la IPUC Central Sahagún – Dist
   - Muestra cuántos meses debe cada creyente y cuánto dinero es, lo recogido por mes y por año, y el total por cobrar.
   - Cada pago entra solo a la Caja general como ingreso "Votos".
 
-Funciona sin internet y sincroniza los datos cuando vuelve la conexión.
+- **📄 Reportes** (en la Caja general y en cada módulo): se elige por mes o por año, y luego:
+  - **Imprimir o guardar PDF**: hoja limpia con logo, resumen y tablas. En la ventana de impresión se elige "Guardar como PDF".
+  - **Descargar Excel**: un archivo `.xlsx` con una hoja de resumen y una hoja por cada tabla, con los montos como números en formato $.
+  - Los módulos nuevos tienen reportes con solo definir `generarReporte(periodo)` (ver `js/reportes.js`).
+
+Funciona sin internet y sincroniza los datos cuando vuelve la conexión. El Excel necesita internet la primera vez que se usa en cada dispositivo.
 
 ## Firebase
 
@@ -47,6 +52,7 @@ index.html                Página: login, inicio (recuadros + Caja general)
 css/styles.css            Estilos
 js/app.js                 Caja general, recuadros de inicio y navegación entre módulos
 js/util.js                Funciones compartidas (formato de dinero, fechas, avisos)
+js/reportes.js            Reportes: imprimir / PDF y Excel (lo usan todas las pantallas)
 js/store.js               Datos: Firebase (Auth + Firestore) o modo de prueba
 js/modulos/ofrendas.js    Módulo Ofrendas por culto
 js/modulos/votos.js       Módulo Votos mensuales

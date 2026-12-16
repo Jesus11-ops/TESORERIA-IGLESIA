@@ -3,6 +3,7 @@ import { NOMBRE_IGLESIA, UMBRAL_VERDE_INICIAL } from "./firebase-config.js";
 import { $, $$, el, fmt, fmtNum, fechaLegible, hoyISO, leerMonto, formatearCampoMonto, toast, sinEsperarDeMas } from "./util.js";
 import { crearModuloOfrendas } from "./modulos/ofrendas.js";
 import { crearModuloVotos } from "./modulos/votos.js";
+import { abrirReportes } from "./reportes.js";
 
 // Módulos (recuadros). Para agregar uno nuevo: crear js/modulos/<nombre>.js y sumarlo aquí.
 const MODULOS = [crearModuloOfrendas(), crearModuloVotos()];
@@ -223,6 +224,61 @@ async function guardarAjustes(ev) {
   }
 }
 
+// ---------- Reporte de la Caja general ----------
+
+const sumar = (lista, tipo) => lista.filter(m => m.tipo === tipo).reduce((s, m) => s + m.monto, 0);
+
+function reporteCaja(p) {
+  const delPeriodo = movimientos
+    .filter(m => m.fecha.startsWith(p.prefijo))
+    .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.creadoEn - b.creadoEn);
+  const anteriores = movimientos.filter(m => m.fecha < p.prefijo);
+  const saldoInicial = sumar(anteriores, "ingreso") - sumar(anteriores, "egreso");
+  const ingresos = sumar(delPeriodo, "ingreso");
+  const egresos = sumar(delPeriodo, "egreso");
+
+  const porConcepto = new Map();
+  for (const m of delPeriodo) {
+    const clave = `${m.tipo}|${m.categoria}`;
+    porConcepto.set(clave, (porConcepto.get(clave) || 0) + m.monto);
+  }
+  const conceptos = [...porConcepto]
+    .map(([clave, total]) => { const [tipo, categoria] = clave.split("|"); return { tipo, categoria, total }; })
+    .sort((a, b) => a.tipo.localeCompare(b.tipo) || b.total - a.total);
+
+  return {
+    titulo: "Caja general",
+    subtitulo: p.etiqueta,
+    resumen: [
+      ["Saldo al iniciar el periodo", saldoInicial],
+      ["Ingresos del periodo", ingresos],
+      ["Egresos del periodo", egresos],
+      ["Saldo al cerrar el periodo", saldoInicial + ingresos - egresos],
+      ["Movimientos registrados", String(delPeriodo.length)]
+    ],
+    tablas: [
+      {
+        titulo: "Totales por concepto",
+        columnas: [{ titulo: "Tipo" }, { titulo: "Concepto" }, { titulo: "Total", dinero: true }],
+        filas: conceptos.map(c => [c.tipo === "ingreso" ? "Ingreso" : "Egreso", c.categoria, c.total])
+      },
+      {
+        titulo: "Movimientos",
+        columnas: [
+          { titulo: "Fecha" }, { titulo: "Tipo" }, { titulo: "Concepto" }, { titulo: "Descripción" }, { titulo: "Origen" },
+          { titulo: "Ingreso", dinero: true }, { titulo: "Egreso", dinero: true }
+        ],
+        filas: delPeriodo.map(m => [
+          fechaLegible(m.fecha), m.tipo === "ingreso" ? "Ingreso" : "Egreso", m.categoria, m.descripcion || "",
+          ORIGENES[m.origen] || "Caja general",
+          m.tipo === "ingreso" ? m.monto : "", m.tipo === "egreso" ? m.monto : ""
+        ]),
+        totales: ["Totales", "", "", "", "", ingresos, egresos]
+      }
+    ]
+  };
+}
+
 // ---------- Sesión ----------
 
 function mostrar(vista) {
@@ -313,7 +369,16 @@ async function instalar() {
 
 async function iniciar() {
   $$(".nombre-iglesia").forEach(e => { e.textContent = NOMBRE_IGLESIA; });
-  MODULOS.forEach(m => $("#modulos").append(m.seccion));
+  MODULOS.forEach(m => {
+    $("#modulos").append(m.seccion);
+    if (m.generarReporte) {
+      $(".mod-cabecera", m.seccion).append(el("button", {
+        class: "btn btn-chico", type: "button", text: "📄 Reportes",
+        onclick: () => abrirReportes({ titulo: m.titulo, generar: m.generarReporte })
+      }));
+    }
+  });
+  $("#btn-reporte-caja").addEventListener("click", () => abrirReportes({ titulo: "Caja general", generar: reporteCaja }));
   $("#fecha").value = hoyISO();
   cambiarTipo("ingreso");
   formatearCampoMonto($("#monto"));
