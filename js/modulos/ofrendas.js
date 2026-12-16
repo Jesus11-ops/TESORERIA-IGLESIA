@@ -354,30 +354,24 @@ export function crearModuloOfrendas() {
   // ---------- WhatsApp ----------
 
   const fmtFechaLarga = new Intl.DateTimeFormat("es-CO", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-  const ICONO_ESTADO = { verde: "✅", naranja: "⚠️", rojo: "🔻", neutro: "ℹ️" };
-
+  // Sin emojis: al pasar por el enlace de WhatsApp algunos se dañan y salen como "�".
   function mensajeWhatsApp(o) {
     const ev = evaluarOfrenda(o.monto, o.presupuesto);
     const fecha = fmtFechaLarga.format(new Date(`${o.fecha}T00:00:00Z`));
-    const [a, m] = o.fecha.split("-").map(Number);
-    const hastaHoy = ofrendasDelMes(o.fecha.slice(0, 7)).filter(x => x.fecha <= o.fecha);
-    const acumulado = hastaHoy.reduce((s, x) => s + x.monto, 0);
     return [
       `*${NOMBRE_IGLESIA}*`,
-      "🙏 *Informe de ofrenda*",
+      "*Informe de ofrenda*",
       "",
-      `📅 *Fecha:* ${fecha.charAt(0).toUpperCase()}${fecha.slice(1)}`,
-      `⛪ *Culto:* ${o.nombre}`,
-      `👥 *Directiva:* ${o.directiva}`,
-      `💰 *Ofrenda:* ${fmt.format(o.monto)}`,
+      `*Fecha:* ${fecha.charAt(0).toUpperCase()}${fecha.slice(1)}`,
+      `*Culto:* ${o.nombre}`,
+      `*Directiva:* ${o.directiva}`,
+      `*Ofrenda:* ${fmt.format(o.monto)}`,
       ...(o.presupuesto ? [
-        `🎯 *Presupuesto:* ${fmt.format(o.presupuesto)}`,
-        `📊 *Cumplimiento:* ${porcentaje(o.monto / o.presupuesto)}`
+        `*Presupuesto:* ${fmt.format(o.presupuesto)}`,
+        `*Cumplimiento:* ${porcentaje(o.monto / o.presupuesto)}`
       ] : []),
       "",
-      `${ICONO_ESTADO[ev.estado]} ${ev.texto}`,
-      "",
-      `📈 Ofrendas de ${MESES[m - 1].toLowerCase()} ${a} hasta este culto: ${fmt.format(acumulado)} (${hastaHoy.length} culto${hastaHoy.length === 1 ? "" : "s"})`,
+      `*Resultado:* ${ev.texto}`,
       "",
       "_Tesorería · ¡Dios les bendiga!_"
     ].join("\n");
@@ -385,7 +379,7 @@ export function crearModuloOfrendas() {
 
   // Abre WhatsApp con el mensaje listo; ahí se elige el grupo.
   function enviarWhatsApp(o) {
-    window.open(`https://wa.me/?text=${encodeURIComponent(mensajeWhatsApp(o))}`, "_blank", "noopener");
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(mensajeWhatsApp(o))}`, "_blank", "noopener");
   }
 
   function renderTodo() {

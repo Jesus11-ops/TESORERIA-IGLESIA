@@ -15,7 +15,7 @@ App web instalable (PWA) para la tesorería de la IPUC Central Sahagún – Dist
   - Muestra el resumen del mes y una tabla por directiva.
   - En **⚙ Cultos y presupuestos** se edita cada culto fijo (nombre, día, horario, directiva y presupuesto) y se pueden agregar otros.
   - Cada ofrenda entra sola a la Caja general como ingreso "Ofrendas".
-  - **📲 WhatsApp**: después de registrar una ofrenda (y en cada ofrenda de la lista) hay un botón que abre WhatsApp con el informe listo para enviarlo al grupo: fecha, culto, directiva, ofrenda, presupuesto, cumplimiento, resultado y acumulado del mes.
+  - **📲 WhatsApp**: después de registrar una ofrenda (y en cada ofrenda de la lista) hay un botón que abre WhatsApp con el informe listo para enviarlo al grupo: fecha, culto, directiva, ofrenda, presupuesto, cumplimiento y resultado (sin emojis, porque el enlace de WhatsApp los daña).
 - **🗓 Votos mensuales**: una fila por creyente, de enero a diciembre.
   - Verde: pagado. Naranja: no ha pagado y ya pasó la mitad del mes. Rojo: el mes ya pasó sin pago.
   - Muestra cuántos meses debe cada creyente y cuánto dinero es, lo recogido por mes y por año, y el total por cobrar.
