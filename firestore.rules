@@ -2,7 +2,8 @@ rules_version = '2';
 
 // Dos tipos de acceso:
 //   - editores: ven, registran, editan y borran todo.
-//   - lectores: solo ven (no pueden crear, editar ni borrar nada).
+//   - lectores: solo ven Ofrendas por culto y Votos mensuales (no pueden crear, editar ni borrar nada).
+//     La Caja general, Compromisos y Apuntes son solo para editores.
 // Para dar acceso a otra persona: créale un usuario en Authentication, agrega su correo
 // a la lista que corresponda (aquí y en js/firebase-config.js) y vuelve a publicar las reglas.
 service cloud.firestore {
@@ -39,7 +40,7 @@ service cloud.firestore {
 
     // Caja general: todos los ingresos y egresos (incluye los que vienen de los módulos).
     match /movimientos/{id} {
-      allow read: if puedeVer();
+      allow read: if editor();
       allow delete: if editor();
       allow create, update: if editor()
         && datos().tipo in ['ingreso', 'egreso']
@@ -50,7 +51,7 @@ service cloud.firestore {
     }
 
     match /conceptos/{id} {
-      allow read: if puedeVer();
+      allow read: if editor();
       allow delete: if editor();
       allow create: if editor()
         && datos().tipo in ['ingreso', 'egreso']
@@ -94,13 +95,13 @@ service cloud.firestore {
 
     // Módulo: apuntes.
     match /apuntes/{id} {
-      allow read: if puedeVer();
+      allow read: if editor();
       allow delete: if editor();
       allow create, update: if editor() && textoValido('titulo', 100);
     }
 
     match /apuntesEntradas/{id} {
-      allow read: if puedeVer();
+      allow read: if editor();
       allow delete: if editor();
       allow create, update: if editor()
         && datos().apunteId is string
@@ -110,7 +111,7 @@ service cloud.firestore {
 
     // Módulo: compromisos.
     match /compromisos/{id} {
-      allow read: if puedeVer();
+      allow read: if editor();
       allow delete: if editor();
       allow create, update: if editor()
         && textoValido('nombre', 100)
@@ -119,7 +120,7 @@ service cloud.firestore {
     }
 
     match /compromisosCumplidos/{id} {
-      allow read: if puedeVer();
+      allow read: if editor();
       allow delete: if editor();
       allow create, update: if editor()
         && datos().compromisoId is string
@@ -129,7 +130,7 @@ service cloud.firestore {
     }
 
     match /ajustes/{id} {
-      allow read: if puedeVer();
+      allow read: if editor();
       allow write: if editor()
         && datos().umbralVerde is number
         && datos().umbralVerde > 0;

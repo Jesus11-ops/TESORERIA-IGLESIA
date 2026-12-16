@@ -472,6 +472,7 @@ export function crearModuloOfrendas() {
 
   return {
     id: "ofrendas",
+    paraLectores: true,
     titulo: "Ofrendas por culto",
     icono: "🙏",
     seccion,

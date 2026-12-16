@@ -42,7 +42,7 @@ Funciona sin internet y sincroniza los datos cuando vuelve la conexión. El Exce
 - Consola: <https://console.firebase.google.com/project/tesoreria-iglesia-ipuc>
 - Usuarios de la app (inicio de sesión con correo y contraseña):
   - **Editores** (ven y modifican todo): **tesoreria@gmail.com** (tesorero y pastor) y **castellano11jesus@gmail.com** (respaldo).
-  - **Solo lectura** (ven todo y sacan reportes, pero no pueden cambiar nada): **informe@gmail.com**.
+  - **Solo lectura**: **informe@gmail.com**. Solo ve **Ofrendas por culto** y **Votos mensuales** (con sus reportes) y no puede cambiar nada. La Caja general, los Compromisos y los Apuntes son internos: solo los ven los editores (las reglas tampoco dejan que el lector los lea).
 - Las reglas de [`firestore.rules`](firestore.rules) son las que protegen los datos: los lectores no pueden escribir aunque intenten saltarse la pantalla. En [`js/firebase-config.js`](js/firebase-config.js) están las mismas listas (`EDITORES` y `LECTORES`), y la app las usa para esconder los botones de edición.
 
 Para dar acceso a otra persona (por ejemplo, un pastor o un auxiliar de tesorería):
@@ -77,7 +77,7 @@ firestore.rules           Reglas de seguridad de la base de datos
 
 ### Agregar un módulo nuevo
 
-1. Crea `js/modulos/<nombre>.js` con una función que devuelva `{ id, titulo, icono, seccion, iniciar(ctx), resumen() }` (copia la forma de `ofrendas.js`).
+1. Crea `js/modulos/<nombre>.js` con una función que devuelva `{ id, titulo, icono, seccion, iniciar(ctx), resumen() }` (copia la forma de `ofrendas.js`). Si los lectores deben verlo, agrega `paraLectores: true` y permite `read` con `puedeVer()` en las reglas.
 2. Súmalo a la lista `MODULOS` en `js/app.js`, al archivo `sw.js` y a `firestore.rules`.
 3. Si el módulo mueve dinero, escribe su registro y su movimiento en la Caja general con `store.lote([...])`. El movimiento lleva `origen: "<id>"` y su id es `<id>_<idRegistro>`.
 

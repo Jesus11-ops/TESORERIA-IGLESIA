@@ -550,6 +550,7 @@ export function crearModuloVotos() {
 
   return {
     id: "votos",
+    paraLectores: true,
     titulo: "Votos mensuales",
     icono: "🗓",
     seccion,

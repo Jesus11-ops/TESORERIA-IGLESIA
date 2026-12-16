@@ -12,6 +12,8 @@ import { abrirReportes } from "./reportes.js";
 
 // Módulos (recuadros). Para agregar uno nuevo: crear js/modulos/<nombre>.js y sumarlo aquí.
 const MODULOS = [crearModuloCompromisos(), crearModuloOfrendas(), crearModuloVotos(), crearModuloApuntes()];
+// Módulos que ve el usuario actual (los lectores solo ven los marcados con paraLectores).
+let modulosActivos = MODULOS;
 
 const CATEGORIAS = {
   ingreso: ["Diezmos", "Ofrendas", "Votos", "Primicias", "Donaciones", "Actividades y eventos", "Otros ingresos"],
@@ -44,10 +46,10 @@ export function calcularEstado(saldo, umbralVerde) {
 
 function renderTiles() {
   // Avisos de los módulos (por ejemplo, compromisos vencidos o por vencer).
-  $("#alertas").replaceChildren(...MODULOS.map(m => m.alerta?.()).filter(Boolean).map(a =>
+  $("#alertas").replaceChildren(...modulosActivos.map(m => m.alerta?.()).filter(Boolean).map(a =>
     el("a", { class: `consejo consejo-${a.nivel} alerta-inicio`, href: a.enlace }, el("span", { text: a.texto }), el("span", { class: "alerta-ir", text: "Ver →" }))
   ));
-  $("#tiles").replaceChildren(...MODULOS.map(m => {
+  $("#tiles").replaceChildren(...modulosActivos.map(m => {
     const r = m.resumen();
     return el("a", { class: "tile", href: `#${m.id}` },
       el("span", { class: "tile-icono", text: m.icono }),
@@ -60,7 +62,7 @@ function renderTiles() {
 
 function navegar() {
   const id = location.hash.slice(1);
-  const actual = MODULOS.find(m => m.id === id);
+  const actual = modulosActivos.find(m => m.id === id);
   $("#inicio").hidden = Boolean(actual);
   MODULOS.forEach(m => { m.seccion.hidden = m !== actual; });
   document.body.dataset.vista = actual ? actual.id : "inicio";
@@ -376,14 +378,18 @@ function alEntrar(usuario) {
   $("#usuario").textContent = puedeEditar ? usuario.email : `${usuario.email} (solo lectura)`;
   desuscribir.forEach(f => f());
   const ctx = { store, alCambiar: renderTiles, puedeEditar };
+  // La Caja general, los compromisos y los apuntes son solo para los editores.
+  modulosActivos = puedeEditar ? MODULOS : MODULOS.filter(m => m.paraLectores);
   desuscribir = [
-    store.escuchar("movimientos", m => { movimientos = m; render(); }, e => {
-      console.error(e);
-      toast("Sin permiso para ver los datos. Revisa las reglas de Firestore.", true);
-    }),
-    store.escucharDoc("ajustes", "general", a => { ajustes = { umbralVerde: UMBRAL_VERDE_INICIAL, ...a }; render(); }),
-    store.escuchar("conceptos", c => { conceptosExtra = c; renderCategorias(); }),
-    ...MODULOS.flatMap(m => m.iniciar(ctx))
+    ...(puedeEditar ? [
+      store.escuchar("movimientos", m => { movimientos = m; render(); }, e => {
+        console.error(e);
+        toast("Sin permiso para ver los datos. Revisa las reglas de Firestore.", true);
+      }),
+      store.escucharDoc("ajustes", "general", a => { ajustes = { umbralVerde: UMBRAL_VERDE_INICIAL, ...a }; render(); }),
+      store.escuchar("conceptos", c => { conceptosExtra = c; renderCategorias(); })
+    ] : []),
+    ...modulosActivos.flatMap(m => m.iniciar(ctx))
   ];
   renderTiles();
   navegar();
