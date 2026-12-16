@@ -15,6 +15,10 @@
 </head>
 <body>
 
+<div id="banner-lectura" class="banner banner-lectura" hidden>
+  👁 Modo solo lectura: puedes ver toda la información, pero no hacer cambios.
+</div>
+
 <div id="banner-demo" class="banner" hidden>
   Modo de prueba: los datos se guardan solo en este dispositivo hasta configurar Firebase.
 </div>
@@ -55,7 +59,7 @@
     </div>
     <div class="acciones">
       <button id="btn-instalar" class="btn btn-chico" type="button" hidden>Instalar app</button>
-      <button id="btn-ajustes" class="btn btn-icono" type="button" title="Ajustes" aria-label="Ajustes">⚙</button>
+      <button id="btn-ajustes" class="btn btn-icono solo-editor" type="button" title="Ajustes" aria-label="Ajustes">⚙</button>
       <button id="btn-salir" class="btn btn-icono" type="button" title="Cerrar sesión" aria-label="Cerrar sesión">⎋</button>
     </div>
   </header>
@@ -96,7 +100,7 @@
     <ul id="consejos-caja" class="consejos"></ul>
   </section>
 
-  <section class="card">
+  <section class="card solo-editor">
     <h2>Nuevo movimiento</h2>
     <form id="form-mov" data-tipo="ingreso">
       <div class="selector" role="group" aria-label="Tipo de movimiento">

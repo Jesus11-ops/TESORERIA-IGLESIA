@@ -85,7 +85,7 @@ const HTML = `
   <section class="card">
     <div class="lista-cabecera">
       <h3>Creyentes</h3>
-      <button class="btn btn-chico btn-ingreso-suave" type="button" data-v="agregar">+ Agregar creyente</button>
+      <button class="btn btn-chico btn-ingreso-suave solo-editor" type="button" data-v="agregar">+ Agregar creyente</button>
     </div>
     <input type="search" data-v="buscar" placeholder="Buscar por nombre…" aria-label="Buscar creyente">
     <ul class="leyenda leyenda-fila">
@@ -94,7 +94,7 @@ const HTML = `
       <li><span class="celda-mini e-mitad">!</span>Pasó la mitad del mes</li>
       <li><span class="celda-mini e-atrasado">✕</span>Atrasado</li>
     </ul>
-    <p class="ayuda">Toca un mes para registrar o quitar el pago. Toca el nombre para editar al creyente.</p>
+    <p class="ayuda solo-editor">Toca un mes para registrar o quitar el pago. Toca el nombre para editar al creyente.</p>
     <div class="tabla-scroll">
       <table class="tabla tabla-votos" data-v="tabla">
         <thead></thead><tbody></tbody><tfoot></tfoot>

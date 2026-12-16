@@ -20,13 +20,13 @@ const HTML = `
     </div>
     <ul class="entradas" data-a="preguntas"></ul>
     <p class="muted vacio" data-a="preguntas-vacia">No hay preguntas pendientes.</p>
-    <form class="agregar-entrada" data-a="form-pregunta">
+    <form class="agregar-entrada solo-editor" data-a="form-pregunta">
       <textarea data-a="nueva-pregunta" rows="2" maxlength="2000" placeholder="Escribe una pregunta para el pastor…" aria-label="Nueva pregunta"></textarea>
       <button class="btn btn-primario" type="submit">Guardar pregunta</button>
     </form>
   </section>
 
-  <section class="card">
+  <section class="card solo-editor">
     <h3>Nuevo apunte</h3>
     <form data-a="form-apunte">
       <label for="a-titulo">Título</label>
@@ -288,7 +288,7 @@ export function crearModuloApuntes() {
         store.escuchar("apuntes", (docs, { desdeCache }) => {
           apuntes = docs;
           // El apunte fijo se crea una sola vez (con la respuesta del servidor, para no duplicarlo).
-          if (!desdeCache && !docs.some(a => a.id === ID_PREGUNTAS)) {
+          if (!desdeCache && ctx.puedeEditar && !docs.some(a => a.id === ID_PREGUNTAS)) {
             store.lote([{ op: "set", col: "apuntes", id: ID_PREGUNTAS, data: { titulo: "Preguntas al pastor", fijo: true, actualizadoEn: Date.now() } }])
               .catch(console.error);
           }

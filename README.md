@@ -15,6 +15,7 @@ App web instalable (PWA) para la tesorería de la IPUC Central Sahagún – Dist
   - Muestra el resumen del mes y una tabla por directiva.
   - En **⚙ Cultos y presupuestos** se edita cada culto fijo (nombre, día, horario, directiva y presupuesto) y se pueden agregar otros.
   - Cada ofrenda entra sola a la Caja general como ingreso "Ofrendas".
+  - **📲 WhatsApp**: después de registrar una ofrenda (y en cada ofrenda de la lista) hay un botón que abre WhatsApp con el informe listo para enviarlo al grupo: fecha, culto, directiva, ofrenda, presupuesto, cumplimiento, resultado y acumulado del mes.
 - **🗓 Votos mensuales**: una fila por creyente, de enero a diciembre.
   - Verde: pagado. Naranja: no ha pagado y ya pasó la mitad del mes. Rojo: el mes ya pasó sin pago.
   - Muestra cuántos meses debe cada creyente y cuánto dinero es, lo recogido por mes y por año, y el total por cobrar.
@@ -34,14 +35,16 @@ Funciona sin internet y sincroniza los datos cuando vuelve la conexión. El Exce
 
 - Proyecto: **`tesoreria-iglesia-ipuc`**, creado en la cuenta de Google **samircastellano11@gmail.com**.
 - Consola: <https://console.firebase.google.com/project/tesoreria-iglesia-ipuc>
-- Usuarios de la app: **tesoreria@gmail.com** y **castellano11jesus@gmail.com** (inicio de sesión con correo y contraseña).
-- Las reglas de [`firestore.rules`](firestore.rules) solo dejan leer y escribir a los correos de su lista.
+- Usuarios de la app (inicio de sesión con correo y contraseña):
+  - **Editores** (ven y modifican todo): **tesoreria@gmail.com** (tesorero y pastor) y **castellano11jesus@gmail.com** (respaldo).
+  - **Solo lectura** (ven todo y sacan reportes, pero no pueden cambiar nada): **informe@gmail.com**.
+- Las reglas de [`firestore.rules`](firestore.rules) son las que protegen los datos: los lectores no pueden escribir aunque intenten saltarse la pantalla. En [`js/firebase-config.js`](js/firebase-config.js) están las mismas listas (`EDITORES` y `LECTORES`), y la app las usa para esconder los botones de edición.
 
 Para dar acceso a otra persona (por ejemplo, un pastor o un auxiliar de tesorería):
 
 1. Consola → **Authentication → Usuarios → Agregar usuario** con su correo y una contraseña.
-2. Agrega su correo a la lista de `firestore.rules` y publica las reglas:
-   `firebase deploy --only firestore:rules --project tesoreria-iglesia-ipuc`
+2. Agrega su correo a `editor()` o a `lector()` en `firestore.rules`, y a `EDITORES` o `LECTORES` en `js/firebase-config.js`.
+3. Publica las reglas (`firebase deploy --only firestore:rules --project tesoreria-iglesia-ipuc`) y sube el cambio a GitHub.
 
 ## Instalar en el celular
 

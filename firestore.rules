@@ -1,15 +1,28 @@
 rules_version = '2';
 
-// Solo los correos de esta lista pueden ver y registrar información.
-// Para dar acceso a otra persona: agrega su correo aquí y vuelve a publicar las reglas.
+// Dos tipos de acceso:
+//   - editores: ven, registran, editan y borran todo.
+//   - lectores: solo ven (no pueden crear, editar ni borrar nada).
+// Para dar acceso a otra persona: créale un usuario en Authentication, agrega su correo
+// a la lista que corresponda (aquí y en js/firebase-config.js) y vuelve a publicar las reglas.
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function autorizado() {
+    function editor() {
       return request.auth != null && request.auth.token.email in [
         'tesoreria@gmail.com',
         'castellano11jesus@gmail.com'
       ];
+    }
+
+    function lector() {
+      return request.auth != null && request.auth.token.email in [
+        'informe@gmail.com'
+      ];
+    }
+
+    function puedeVer() {
+      return editor() || lector();
     }
 
     function datos() {
@@ -26,8 +39,9 @@ service cloud.firestore {
 
     // Caja general: todos los ingresos y egresos (incluye los que vienen de los módulos).
     match /movimientos/{id} {
-      allow read, delete: if autorizado();
-      allow create, update: if autorizado()
+      allow read: if puedeVer();
+      allow delete: if editor();
+      allow create, update: if editor()
         && datos().tipo in ['ingreso', 'egreso']
         && datos().monto is number
         && datos().monto > 0
@@ -36,8 +50,9 @@ service cloud.firestore {
     }
 
     match /conceptos/{id} {
-      allow read, delete: if autorizado();
-      allow create: if autorizado()
+      allow read: if puedeVer();
+      allow delete: if editor();
+      allow create: if editor()
         && datos().tipo in ['ingreso', 'egreso']
         && textoValido('nombre', 60);
       allow update: if false;
@@ -45,13 +60,15 @@ service cloud.firestore {
 
     // Módulo: ofrendas por culto.
     match /cultos/{id} {
-      allow read, delete: if autorizado();
-      allow create, update: if autorizado() && textoValido('nombre', 80) && montoValido('presupuesto');
+      allow read: if puedeVer();
+      allow delete: if editor();
+      allow create, update: if editor() && textoValido('nombre', 80) && montoValido('presupuesto');
     }
 
     match /ofrendas/{id} {
-      allow read, delete: if autorizado();
-      allow create, update: if autorizado()
+      allow read: if puedeVer();
+      allow delete: if editor();
+      allow create, update: if editor()
         && textoValido('nombre', 80)
         && montoValido('monto')
         && montoValido('presupuesto')
@@ -60,13 +77,15 @@ service cloud.firestore {
 
     // Módulo: votos mensuales.
     match /creyentes/{id} {
-      allow read, delete: if autorizado();
-      allow create, update: if autorizado() && textoValido('nombre', 80) && montoValido('voto');
+      allow read: if puedeVer();
+      allow delete: if editor();
+      allow create, update: if editor() && textoValido('nombre', 80) && montoValido('voto');
     }
 
     match /votosPagos/{id} {
-      allow read, delete: if autorizado();
-      allow create, update: if autorizado()
+      allow read: if puedeVer();
+      allow delete: if editor();
+      allow create, update: if editor()
         && datos().creyenteId is string
         && datos().anio is int
         && datos().mes is int && datos().mes >= 1 && datos().mes <= 12
@@ -75,21 +94,23 @@ service cloud.firestore {
 
     // Módulo: apuntes.
     match /apuntes/{id} {
-      allow read, delete: if autorizado();
-      allow create, update: if autorizado() && textoValido('titulo', 100);
+      allow read: if puedeVer();
+      allow delete: if editor();
+      allow create, update: if editor() && textoValido('titulo', 100);
     }
 
     match /apuntesEntradas/{id} {
-      allow read, delete: if autorizado();
-      allow create, update: if autorizado()
+      allow read: if puedeVer();
+      allow delete: if editor();
+      allow create, update: if editor()
         && datos().apunteId is string
         && textoValido('texto', 2000)
         && datos().fecha is string;
     }
 
     match /ajustes/{id} {
-      allow read: if autorizado();
-      allow write: if autorizado()
+      allow read: if puedeVer();
+      allow write: if editor()
         && datos().umbralVerde is number
         && datos().umbralVerde > 0;
     }

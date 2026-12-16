@@ -1,5 +1,5 @@
 import { crearStore } from "./store.js";
-import { NOMBRE_IGLESIA, UMBRAL_VERDE_INICIAL } from "./firebase-config.js";
+import { NOMBRE_IGLESIA, UMBRAL_VERDE_INICIAL, EDITORES } from "./firebase-config.js";
 import {
   $, $$, el, fmt, fmtNum, fechaLegible, hoyISO, leerMonto, formatearCampoMonto, toast, sinEsperarDeMas,
   MESES, porcentaje, renderConsejos, tablaConsejos, mesAnterior
@@ -365,9 +365,12 @@ function mostrar(vista) {
 }
 
 function alEntrar(usuario) {
-  $("#usuario").textContent = usuario.email;
+  const puedeEditar = store.modo === "demo" || EDITORES.includes((usuario.email || "").toLowerCase());
+  document.body.classList.toggle("solo-lectura", !puedeEditar);
+  $("#banner-lectura").hidden = puedeEditar;
+  $("#usuario").textContent = puedeEditar ? usuario.email : `${usuario.email} (solo lectura)`;
   desuscribir.forEach(f => f());
-  const ctx = { store, alCambiar: renderTiles };
+  const ctx = { store, alCambiar: renderTiles, puedeEditar };
   desuscribir = [
     store.escuchar("movimientos", m => { movimientos = m; render(); }, e => {
       console.error(e);

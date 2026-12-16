@@ -4,6 +4,7 @@ import {
   $, el, fmt, toast, hoyISO, isoDe, mesActualISO, fechaLegible, leerMonto, ponerMonto,
   formatearCampoMonto, sinEsperarDeMas, DIAS, MESES, porcentaje, nivelDe, renderConsejos, tablaConsejos
 } from "../util.js";
+import { NOMBRE_IGLESIA } from "../firebase-config.js";
 
 // Cultos fijos de la iglesia. Se pueden editar, quitar o agregar otros desde la app.
 const CULTOS_INICIALES = [
@@ -62,7 +63,7 @@ const HTML = `
     <ul class="consejos" data-o="consejos"></ul>
   </section>
 
-  <section class="card">
+  <section class="card solo-editor">
     <h3>Registrar ofrenda</h3>
     <form data-o="form">
       <label for="o-culto">Culto</label>
@@ -97,6 +98,10 @@ const HTML = `
       <p class="evaluacion" data-o="vista-previa" hidden></p>
       <button class="btn btn-primario btn-ingreso" type="submit" data-o="guardar">Registrar ofrenda</button>
     </form>
+    <div class="ultima-ofrenda" data-o="ultima" hidden>
+      <p data-o="ultima-texto"></p>
+      <button class="btn btn-whatsapp" type="button" data-o="ultima-wa">📲 Enviar al grupo de WhatsApp</button>
+    </div>
   </section>
 
   <section class="card">
@@ -105,7 +110,7 @@ const HTML = `
     <p class="muted vacio" data-o="vacia">No hay ofrendas registradas en este mes.</p>
   </section>
 
-  <details class="card">
+  <details class="card solo-editor">
     <summary><h3>⚙ Cultos y presupuestos</h3></summary>
     <p class="ayuda">Aquí cambias el nombre, la directiva o el presupuesto de cada culto. Lo que cambies aplica a las ofrendas nuevas; las ya registradas no cambian.</p>
     <div data-o="cultos"></div>
@@ -118,6 +123,7 @@ export function crearModuloOfrendas() {
   let cultos = [];
   let ofrendas = [];
   let eligioOtro = false;
+  let ultimaOfrenda = null;
   const seccion = el("section", { class: "vista", id: "mod-ofrendas", hidden: true });
   seccion.innerHTML = HTML;
   const q = nombre => $(`[data-o="${nombre}"]`, seccion);
@@ -291,6 +297,10 @@ export function crearModuloOfrendas() {
         ),
         el("span", { class: "mov-monto", text: fmt.format(o.monto) }),
         el("button", {
+          class: "btn-wa", type: "button", title: "Enviar al grupo de WhatsApp", text: "📲",
+          "aria-label": `Enviar por WhatsApp la ofrenda de ${o.nombre}`, onclick: () => enviarWhatsApp(o)
+        }),
+        el("button", {
           class: "mov-borrar", type: "button", title: "Eliminar", text: "✕",
           "aria-label": `Eliminar ofrenda de ${o.nombre}`, onclick: () => eliminarOfrenda(o)
         })
@@ -341,6 +351,43 @@ export function crearModuloOfrendas() {
     }));
   }
 
+  // ---------- WhatsApp ----------
+
+  const fmtFechaLarga = new Intl.DateTimeFormat("es-CO", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const ICONO_ESTADO = { verde: "✅", naranja: "⚠️", rojo: "🔻", neutro: "ℹ️" };
+
+  function mensajeWhatsApp(o) {
+    const ev = evaluarOfrenda(o.monto, o.presupuesto);
+    const fecha = fmtFechaLarga.format(new Date(`${o.fecha}T00:00:00Z`));
+    const [a, m] = o.fecha.split("-").map(Number);
+    const hastaHoy = ofrendasDelMes(o.fecha.slice(0, 7)).filter(x => x.fecha <= o.fecha);
+    const acumulado = hastaHoy.reduce((s, x) => s + x.monto, 0);
+    return [
+      `*${NOMBRE_IGLESIA}*`,
+      "🙏 *Informe de ofrenda*",
+      "",
+      `📅 *Fecha:* ${fecha.charAt(0).toUpperCase()}${fecha.slice(1)}`,
+      `⛪ *Culto:* ${o.nombre}`,
+      `👥 *Directiva:* ${o.directiva}`,
+      `💰 *Ofrenda:* ${fmt.format(o.monto)}`,
+      ...(o.presupuesto ? [
+        `🎯 *Presupuesto:* ${fmt.format(o.presupuesto)}`,
+        `📊 *Cumplimiento:* ${porcentaje(o.monto / o.presupuesto)}`
+      ] : []),
+      "",
+      `${ICONO_ESTADO[ev.estado]} ${ev.texto}`,
+      "",
+      `📈 Ofrendas de ${MESES[m - 1].toLowerCase()} ${a} hasta este culto: ${fmt.format(acumulado)} (${hastaHoy.length} culto${hastaHoy.length === 1 ? "" : "s"})`,
+      "",
+      "_Tesorería · ¡Dios les bendiga!_"
+    ].join("\n");
+  }
+
+  // Abre WhatsApp con el mensaje listo; ahí se elige el grupo.
+  function enviarWhatsApp(o) {
+    window.open(`https://wa.me/?text=${encodeURIComponent(mensajeWhatsApp(o))}`, "_blank", "noopener");
+  }
+
   function renderTodo() {
     renderSelectorCultos();
     renderResumen();
@@ -383,6 +430,10 @@ export function crearModuloOfrendas() {
       renderResumen();
       const evaluacion = evaluarOfrenda(monto, ofrenda.presupuesto);
       toast(`Ofrenda registrada. ${evaluacion.texto}`);
+      ultimaOfrenda = ofrenda;
+      q("ultima-texto").textContent = `${ofrenda.nombre} · ${fechaLegible(ofrenda.fecha)} · ${fmt.format(monto)}. ${evaluacion.texto}`;
+      q("ultima").dataset.estado = evaluacion.estado;
+      q("ultima").hidden = false;
     } catch (e) {
       console.error(e);
       toast("No se pudo guardar la ofrenda", true);
@@ -423,6 +474,7 @@ export function crearModuloOfrendas() {
   q("mes").addEventListener("change", renderResumen);
   q("form").addEventListener("submit", registrar);
   q("agregar-culto").addEventListener("click", agregarCulto);
+  q("ultima-wa").addEventListener("click", () => ultimaOfrenda && enviarWhatsApp(ultimaOfrenda));
 
   return {
     id: "ofrendas",
@@ -437,7 +489,7 @@ export function crearModuloOfrendas() {
         store.escuchar("cultos", (docs, { desdeCache }) => {
           cultos = docs;
           // Primera vez: crea los cultos fijos (solo con la respuesta del servidor, para no pisar datos).
-          if (!docs.length && !desdeCache) {
+          if (!docs.length && !desdeCache && ctx.puedeEditar) {
             store.lote(CULTOS_INICIALES.map(({ id, ...data }) => ({ op: "set", col: "cultos", id, data: { ...data, presupuesto: 0 } })))
               .catch(console.error);
           }
