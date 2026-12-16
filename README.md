@@ -1,15 +1,26 @@
 # Tesorería Iglesia
 
-App web instalable (PWA) para la tesorería de la iglesia. Por ahora:
+App web instalable (PWA) para la tesorería de la IPUC Central Sahagún – Distrito 27.
 
-- Registrar **ingresos** y **egresos** (monto, concepto, fecha, descripción).
-- Ver el **saldo**, el total de ingresos y el total de egresos.
-- El saldo cambia de color:
-  - **Verde**: el saldo es igual o mayor a la meta de "fondo suficiente".
-  - **Naranja**: el saldo es positivo pero menor a esa meta.
-  - **Rojo**: el saldo está en cero o es negativo.
-  - La meta se cambia desde el botón ⚙ (Ajustes).
-- Se puede **instalar** en el celular o el computador y abrir sin internet. Los cambios se sincronizan cuando vuelve la conexión.
+## Qué hace
+
+**Inicio**: arriba están los recuadros de cada módulo y abajo la **Caja general**.
+
+- **Caja general**: el dinero total del fondo. Suma todos los ingresos y resta todos los egresos, incluidos los que vienen de los módulos.
+  - El saldo cambia de color: **verde** si llega a la meta de "fondo suficiente", **naranja** si es positivo pero menor, y **rojo** si está en cero o en negativo. La meta se cambia con ⚙.
+  - Se pueden registrar ingresos y egresos sueltos, y crear conceptos nuevos.
+  - Lo que viene de un módulo aparece con la etiqueta "Desde …" y se borra desde ese módulo.
+- **🙏 Ofrendas por culto**: registra la ofrenda de cada culto (fecha, nombre editable, directiva y monto) y la compara con el presupuesto:
+  - "¡Excelente!" si llega o supera el presupuesto, "Casi llega" si queda entre el 80 % y el 99 %, y "No llegó al presupuesto, hay que aumentar" si queda por debajo.
+  - Muestra el resumen del mes y una tabla por directiva.
+  - En **⚙ Cultos y presupuestos** se edita cada culto fijo (nombre, día, horario, directiva y presupuesto) y se pueden agregar otros.
+  - Cada ofrenda entra sola a la Caja general como ingreso "Ofrendas".
+- **🗓 Votos mensuales**: una fila por creyente, de enero a diciembre.
+  - Verde: pagado. Naranja: no ha pagado y ya pasó la mitad del mes. Rojo: el mes ya pasó sin pago.
+  - Muestra cuántos meses debe cada creyente y cuánto dinero es, lo recogido por mes y por año, y el total por cobrar.
+  - Cada pago entra solo a la Caja general como ingreso "Votos".
+
+Funciona sin internet y sincroniza los datos cuando vuelve la conexión.
 
 ## Firebase
 
@@ -32,19 +43,33 @@ Para dar acceso a otra persona (por ejemplo, un pastor o un auxiliar de tesorer�
 ## Estructura
 
 ```
-index.html              Página (login + tesorería)
-css/styles.css          Estilos
-js/app.js               Pantalla: formulario, totales, lista, colores
-js/store.js             Datos: Firebase (Auth + Firestore) o modo de prueba
-js/firebase-config.js   Configuración de Firebase y nombre de la iglesia
-manifest.webmanifest    Datos para instalar como app
-sw.js                   Funcionamiento sin internet
-firestore.rules         Reglas de seguridad de la base de datos
+index.html                Página: login, inicio (recuadros + Caja general)
+css/styles.css            Estilos
+js/app.js                 Caja general, recuadros de inicio y navegación entre módulos
+js/util.js                Funciones compartidas (formato de dinero, fechas, avisos)
+js/store.js               Datos: Firebase (Auth + Firestore) o modo de prueba
+js/modulos/ofrendas.js    Módulo Ofrendas por culto
+js/modulos/votos.js       Módulo Votos mensuales
+js/firebase-config.js     Configuración de Firebase y nombre de la iglesia
+manifest.webmanifest      Datos para instalar como app
+sw.js                     Funcionamiento sin internet (subir CACHE en cada cambio)
+firestore.rules           Reglas de seguridad de la base de datos
 ```
 
-En Firestore los datos quedan en dos colecciones:
+### Agregar un módulo nuevo
 
-- `movimientos`: `{ tipo: "ingreso"|"egreso", monto, categoria, descripcion, fecha: "AAAA-MM-DD", creadoEn, creadoPor }`
+1. Crea `js/modulos/<nombre>.js` con una función que devuelva `{ id, titulo, icono, seccion, iniciar(ctx), resumen() }` (copia la forma de `ofrendas.js`).
+2. Súmalo a la lista `MODULOS` en `js/app.js`, al archivo `sw.js` y a `firestore.rules`.
+3. Si el módulo mueve dinero, escribe su registro y su movimiento en la Caja general con `store.lote([...])`. El movimiento lleva `origen: "<id>"` y su id es `<id>_<idRegistro>`.
+
+### Colecciones en Firestore
+
+- `movimientos`: `{ tipo: "ingreso"|"egreso", monto, categoria, descripcion, fecha: "AAAA-MM-DD", origen?, refId? }`
+- `conceptos`: `{ tipo, nombre }`
+- `cultos`: `{ nombre, dia (0 = domingo), horario, directiva, presupuesto, orden }`
+- `ofrendas`: `{ cultoId, nombre, directiva, fecha, presupuesto, monto }`
+- `creyentes`: `{ nombre, voto, inicio: "AAAA-MM" }`
+- `votosPagos/<creyenteId>_<año>_<mes>`: `{ creyenteId, nombre, anio, mes (1-12), monto, fecha }`
 - `ajustes/general`: `{ umbralVerde }`
 
 ## Probar en el computador
@@ -53,4 +78,4 @@ En Firestore los datos quedan en dos colecciones:
 npx serve .
 ```
 
-Y abre la dirección que muestra la consola.
+Abre la dirección que muestra la consola. Si le agregas `?demo` (por ejemplo `http://localhost:3000/?demo`), la app funciona en **modo de prueba**: guarda los datos solo en ese navegador y no toca los datos reales.

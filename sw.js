@@ -1,5 +1,5 @@
 // Service worker: permite instalar la app y abrirla sin internet.
-const CACHE = "tesoreria-v8";
+const CACHE = "tesoreria-v9";
 const ARCHIVOS = [
   "./",
   "./index.html",
@@ -7,6 +7,9 @@ const ARCHIVOS = [
   "./js/app.js",
   "./js/store.js",
   "./js/firebase-config.js",
+  "./js/util.js",
+  "./js/modulos/ofrendas.js",
+  "./js/modulos/votos.js",
   "./manifest.webmanifest",
   "./icons/logo.png",
   "./icons/icon-192.png",

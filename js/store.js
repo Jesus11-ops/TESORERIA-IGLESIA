@@ -1,9 +1,13 @@
-// Capa de datos: Firebase (Auth + Firestore) o modo de prueba con localStorage.
-import { firebaseConfig, UMBRAL_VERDE_INICIAL } from "./firebase-config.js";
+// Capa de datos genérica: Firebase (Auth + Firestore) o modo de prueba con localStorage.
+// Todas las pantallas guardan "documentos" en "colecciones"; lote() escribe varios a la vez
+// (por ejemplo, una ofrenda y su ingreso en la Caja general).
+import { firebaseConfig } from "./firebase-config.js";
 
 const SDK = "https://www.gstatic.com/firebasejs/10.7.1";
 
-export const configurado = Boolean(firebaseConfig.apiKey) && firebaseConfig.apiKey !== "PEGAR_AQUI";
+// ?demo en la dirección fuerza el modo de prueba (útil para probar sin tocar los datos reales).
+const forzarDemo = new URLSearchParams(location.search).has("demo");
+export const configurado = !forzarDemo && Boolean(firebaseConfig.apiKey) && firebaseConfig.apiKey !== "PEGAR_AQUI";
 
 export async function crearStore() {
   return configurado ? crearStoreFirebase() : crearStoreDemo();
@@ -23,11 +27,12 @@ async function crearStoreFirebase() {
     localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() })
   });
 
-  const colMovs   = fs.collection(db, "movimientos");
-  const colConceptos = fs.collection(db, "conceptos");
-  const docAjuste = fs.doc(db, "ajustes", "general");
+  const normalizar = d => {
+    const data = d.data({ serverTimestamps: "estimate" });
+    return { id: d.id, ...data, creadoEn: data.creadoEn?.toMillis?.() ?? 0 };
+  };
 
-  return {
+  const store = {
     modo: "firebase",
 
     onAuth(cb) {
@@ -44,66 +49,52 @@ async function crearStoreFirebase() {
       return authMod.sendPasswordResetEmail(auth, email);
     },
 
-    escucharMovimientos(cb, onError) {
-      return fs.onSnapshot(colMovs, snap => {
-        cb(snap.docs.map(d => {
-          const data = d.data({ serverTimestamps: "estimate" });
-          return { id: d.id, ...data, creadoEn: data.creadoEn ? data.creadoEn.toMillis() : 0 };
-        }));
+    // cb(docs, { desdeCache }) cada vez que cambia la colección.
+    escuchar(col, cb, onError = console.error) {
+      return fs.onSnapshot(fs.collection(db, col), { includeMetadataChanges: false }, snap => {
+        cb(snap.docs.map(normalizar), { desdeCache: snap.metadata.fromCache });
       }, onError);
     },
-    agregarMovimiento(mov) {
-      return fs.addDoc(colMovs, {
-        ...mov,
-        creadoEn: fs.serverTimestamp(),
-        creadoPor: auth.currentUser?.email || ""
-      });
+    escucharDoc(col, id, cb) {
+      return fs.onSnapshot(fs.doc(db, col, id), s => cb(s.exists() ? s.data() : null), () => cb(null));
     },
-    eliminarMovimiento(id) {
-      return fs.deleteDoc(fs.doc(db, "movimientos", id));
+    nuevoId(col) {
+      return fs.doc(fs.collection(db, col)).id;
     },
 
-    escucharConceptos(cb) {
-      return fs.onSnapshot(colConceptos, snap => {
-        cb(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-      }, () => cb([]));
-    },
-    agregarConcepto(tipo, nombre) {
-      return fs.addDoc(colConceptos, { tipo, nombre, creadoEn: fs.serverTimestamp() });
-    },
-
-    escucharAjustes(cb) {
-      return fs.onSnapshot(docAjuste, snap => {
-        cb({ umbralVerde: UMBRAL_VERDE_INICIAL, ...(snap.exists() ? snap.data() : {}) });
-      }, () => cb({ umbralVerde: UMBRAL_VERDE_INICIAL }));
-    },
-    guardarAjustes(ajustes) {
-      return fs.setDoc(docAjuste, ajustes, { merge: true });
+    // ops: [{ op: "set" | "merge" | "delete", col, id, data }]
+    lote(ops) {
+      const b = fs.writeBatch(db);
+      for (const o of ops) {
+        const ref = fs.doc(db, o.col, o.id);
+        if (o.op === "set") b.set(ref, { ...o.data, creadoEn: fs.serverTimestamp(), creadoPor: auth.currentUser?.email || "" });
+        else if (o.op === "merge") b.set(ref, o.data, { merge: true });
+        else if (o.op === "delete") b.delete(ref);
+      }
+      return b.commit();
     }
   };
+  return conAtajos(store);
 }
 
 function crearStoreDemo() {
-  const K_MOVS = "tesoreria-demo-movimientos";
-  const K_AJUSTES = "tesoreria-demo-ajustes";
-  const K_CONCEPTOS = "tesoreria-demo-conceptos";
-  const oyentesMovs = new Set();
-  const oyentesConceptos = new Set();
-  const oyentesAjustes = new Set();
+  const clave = col => `tesoreria-demo:${col}`;
+  const oyentes = new Map();
 
-  const leer = (k, def) => {
-    try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch { return def; }
+  const leer = col => {
+    try { return JSON.parse(localStorage.getItem(clave(col))) ?? []; } catch { return []; }
   };
-  const escribir = (k, v) => {
-    try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin almacenamiento */ }
+  const escribir = (col, docs) => {
+    try { localStorage.setItem(clave(col), JSON.stringify(docs)); } catch { /* sin almacenamiento */ }
   };
-  const avisarMovs = () => { const m = leer(K_MOVS, []); oyentesMovs.forEach(cb => cb(m)); };
-  const avisarAjustes = () => {
-    const a = { umbralVerde: UMBRAL_VERDE_INICIAL, ...leer(K_AJUSTES, {}) };
-    oyentesAjustes.forEach(cb => cb(a));
+  const avisar = col => (oyentes.get(col) || new Set()).forEach(cb => cb(leer(col)));
+  const oir = (col, cb) => {
+    if (!oyentes.has(col)) oyentes.set(col, new Set());
+    oyentes.get(col).add(cb);
+    return () => oyentes.get(col).delete(cb);
   };
 
-  return {
+  const store = {
     modo: "demo",
 
     onAuth(cb) { cb({ email: "modo de prueba" }); return () => {}; },
@@ -111,36 +102,46 @@ function crearStoreDemo() {
     async logout() {},
     async recuperarClave() {},
 
-    escucharMovimientos(cb) {
-      oyentesMovs.add(cb); avisarMovs();
-      return () => oyentesMovs.delete(cb);
+    escuchar(col, cb) {
+      const quitar = oir(col, docs => cb(docs, { desdeCache: false }));
+      cb(leer(col), { desdeCache: false });
+      return quitar;
     },
-    async agregarMovimiento(mov) {
-      const movs = leer(K_MOVS, []);
-      movs.push({ ...mov, id: crypto.randomUUID(), creadoEn: Date.now(), creadoPor: "modo de prueba" });
-      escribir(K_MOVS, movs); avisarMovs();
+    escucharDoc(col, id, cb) {
+      const enviar = docs => cb(docs.find(d => d.id === id) ?? null);
+      const quitar = oir(col, enviar);
+      enviar(leer(col));
+      return quitar;
     },
-    async eliminarMovimiento(id) {
-      escribir(K_MOVS, leer(K_MOVS, []).filter(m => m.id !== id)); avisarMovs();
+    nuevoId() {
+      return crypto.randomUUID().replace(/-/g, "").slice(0, 20);
     },
-
-    escucharConceptos(cb) {
-      oyentesConceptos.add(cb); cb(leer(K_CONCEPTOS, []));
-      return () => oyentesConceptos.delete(cb);
-    },
-    async agregarConcepto(tipo, nombre) {
-      const conceptos = leer(K_CONCEPTOS, []);
-      conceptos.push({ id: crypto.randomUUID(), tipo, nombre });
-      escribir(K_CONCEPTOS, conceptos);
-      oyentesConceptos.forEach(cb => cb(conceptos));
-    },
-
-    escucharAjustes(cb) {
-      oyentesAjustes.add(cb); avisarAjustes();
-      return () => oyentesAjustes.delete(cb);
-    },
-    async guardarAjustes(ajustes) {
-      escribir(K_AJUSTES, { ...leer(K_AJUSTES, {}), ...ajustes }); avisarAjustes();
+    async lote(ops) {
+      const tocadas = new Set();
+      for (const o of ops) {
+        const docs = leer(o.col).filter(d => d.id !== o.id);
+        const previo = leer(o.col).find(d => d.id === o.id);
+        if (o.op === "set") docs.push({ ...o.data, id: o.id, creadoEn: Date.now(), creadoPor: "modo de prueba" });
+        else if (o.op === "merge") docs.push({ ...previo, ...o.data, id: o.id });
+        escribir(o.col, docs);
+        tocadas.add(o.col);
+      }
+      tocadas.forEach(avisar);
     }
   };
+  return conAtajos(store);
+}
+
+function conAtajos(store) {
+  return Object.assign(store, {
+    crear(col, data, id = store.nuevoId(col)) {
+      return store.lote([{ op: "set", col, id, data }]);
+    },
+    combinar(col, id, data) {
+      return store.lote([{ op: "merge", col, id, data }]);
+    },
+    eliminar(col, id) {
+      return store.lote([{ op: "delete", col, id }]);
+    }
+  });
 }

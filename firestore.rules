@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Solo los correos de esta lista pueden ver y registrar movimientos.
+// Solo los correos de esta lista pueden ver y registrar información.
 // Para dar acceso a otra persona: agrega su correo aquí y vuelve a publicar las reglas.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -12,32 +12,72 @@ service cloud.firestore {
       ];
     }
 
+    function datos() {
+      return request.resource.data;
+    }
+
+    function montoValido(campo) {
+      return datos()[campo] is number && datos()[campo] >= 0;
+    }
+
+    function textoValido(campo, max) {
+      return datos()[campo] is string && datos()[campo].size() > 0 && datos()[campo].size() <= max;
+    }
+
+    // Caja general: todos los ingresos y egresos (incluye los que vienen de los módulos).
     match /movimientos/{id} {
       allow read, delete: if autorizado();
-      allow create: if autorizado()
-        && request.resource.data.tipo in ['ingreso', 'egreso']
-        && request.resource.data.monto is number
-        && request.resource.data.monto > 0
-        && request.resource.data.categoria is string
-        && request.resource.data.fecha is string;
-      allow update: if false;
+      allow create, update: if autorizado()
+        && datos().tipo in ['ingreso', 'egreso']
+        && datos().monto is number
+        && datos().monto > 0
+        && datos().categoria is string
+        && datos().fecha is string;
     }
 
     match /conceptos/{id} {
       allow read, delete: if autorizado();
       allow create: if autorizado()
-        && request.resource.data.tipo in ['ingreso', 'egreso']
-        && request.resource.data.nombre is string
-        && request.resource.data.nombre.size() > 0
-        && request.resource.data.nombre.size() <= 60;
+        && datos().tipo in ['ingreso', 'egreso']
+        && textoValido('nombre', 60);
       allow update: if false;
+    }
+
+    // Módulo: ofrendas por culto.
+    match /cultos/{id} {
+      allow read, delete: if autorizado();
+      allow create, update: if autorizado() && textoValido('nombre', 80) && montoValido('presupuesto');
+    }
+
+    match /ofrendas/{id} {
+      allow read, delete: if autorizado();
+      allow create, update: if autorizado()
+        && textoValido('nombre', 80)
+        && montoValido('monto')
+        && montoValido('presupuesto')
+        && datos().fecha is string;
+    }
+
+    // Módulo: votos mensuales.
+    match /creyentes/{id} {
+      allow read, delete: if autorizado();
+      allow create, update: if autorizado() && textoValido('nombre', 80) && montoValido('voto');
+    }
+
+    match /votosPagos/{id} {
+      allow read, delete: if autorizado();
+      allow create, update: if autorizado()
+        && datos().creyenteId is string
+        && datos().anio is int
+        && datos().mes is int && datos().mes >= 1 && datos().mes <= 12
+        && montoValido('monto');
     }
 
     match /ajustes/{id} {
       allow read: if autorizado();
       allow write: if autorizado()
-        && request.resource.data.umbralVerde is number
-        && request.resource.data.umbralVerde > 0;
+        && datos().umbralVerde is number
+        && datos().umbralVerde > 0;
     }
   }
 }

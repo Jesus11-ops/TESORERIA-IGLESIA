@@ -1,8 +1,14 @@
 import { crearStore } from "./store.js";
-import { NOMBRE_IGLESIA } from "./firebase-config.js";
+import { NOMBRE_IGLESIA, UMBRAL_VERDE_INICIAL } from "./firebase-config.js";
+import { $, $$, el, fmt, fmtNum, fechaLegible, hoyISO, leerMonto, formatearCampoMonto, toast, sinEsperarDeMas } from "./util.js";
+import { crearModuloOfrendas } from "./modulos/ofrendas.js";
+import { crearModuloVotos } from "./modulos/votos.js";
+
+// Módulos (recuadros). Para agregar uno nuevo: crear js/modulos/<nombre>.js y sumarlo aquí.
+const MODULOS = [crearModuloOfrendas(), crearModuloVotos()];
 
 const CATEGORIAS = {
-  ingreso: ["Diezmos", "Ofrendas", "Primicias", "Donaciones", "Actividades y eventos", "Otros ingresos"],
+  ingreso: ["Diezmos", "Ofrendas", "Votos", "Primicias", "Donaciones", "Actividades y eventos", "Otros ingresos"],
   egreso:  ["Servicios públicos", "Arriendo", "Mantenimiento", "Compras y materiales", "Ayuda social", "Misiones", "Apoyo ministerial", "Otros egresos"]
 };
 
@@ -12,38 +18,15 @@ const ESTADOS = {
   rojo:    "Sin fondos"
 };
 
-const $ = sel => document.querySelector(sel);
-const fmt = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 });
-const fmtNum = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 0 });
-const fmtFecha = new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const ORIGENES = { ofrendas: "Ofrendas por culto", votos: "Votos mensuales" };
 
 let store;
 let movimientos = [];
 let conceptosExtra = [];
-let ajustes = { umbralVerde: 1 };
+let ajustes = { umbralVerde: UMBRAL_VERDE_INICIAL };
 let tipoActual = "ingreso";
 let filtroActual = "todos";
 let desuscribir = [];
-
-// ---------- Utilidades ----------
-
-function hoyISO() {
-  const d = new Date();
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-}
-
-function leerMonto(texto) {
-  return Number(String(texto).replace(/\D/g, "")) || 0;
-}
-
-function toast(msg, error = false) {
-  const t = $("#toast");
-  t.textContent = msg;
-  t.classList.toggle("error", error);
-  t.classList.add("visible");
-  clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => t.classList.remove("visible"), 2800);
-}
 
 export function calcularEstado(saldo, umbralVerde) {
   if (saldo <= 0) return "rojo";
@@ -51,7 +34,31 @@ export function calcularEstado(saldo, umbralVerde) {
   return "naranja";
 }
 
-// ---------- Render ----------
+// ---------- Recuadros de inicio y navegación ----------
+
+function renderTiles() {
+  $("#tiles").replaceChildren(...MODULOS.map(m => {
+    const r = m.resumen();
+    return el("a", { class: "tile", href: `#${m.id}` },
+      el("span", { class: "tile-icono", text: m.icono }),
+      el("span", { class: "tile-titulo", text: m.titulo }),
+      el("span", { class: "tile-valor", text: r.valor }),
+      el("span", { class: "tile-detalle", text: r.detalle })
+    );
+  }));
+}
+
+function navegar() {
+  const id = location.hash.slice(1);
+  const actual = MODULOS.find(m => m.id === id);
+  $("#inicio").hidden = Boolean(actual);
+  MODULOS.forEach(m => { m.seccion.hidden = m !== actual; });
+  document.body.dataset.vista = actual ? actual.id : "inicio";
+  window.scrollTo(0, 0);
+  actual?.alMostrar?.();
+}
+
+// ---------- Caja general ----------
 
 function render() {
   const ingresos = movimientos.filter(m => m.tipo === "ingreso").reduce((s, m) => s + m.monto, 0);
@@ -79,46 +86,30 @@ function contar(n) {
 }
 
 function renderLista() {
-  const lista = $("#lista");
   const visibles = movimientos
     .filter(m => filtroActual === "todos" || m.tipo === filtroActual)
     .sort((a, b) => b.fecha.localeCompare(a.fecha) || b.creadoEn - a.creadoEn);
 
-  lista.replaceChildren();
   $("#lista-vacia").hidden = visibles.length > 0;
-
-  for (const m of visibles) {
-    const li = document.createElement("li");
-    li.className = `mov mov-${m.tipo}`;
-
-    const icono = document.createElement("span");
-    icono.className = "mov-icono";
-    icono.textContent = m.tipo === "ingreso" ? "↑" : "↓";
-
-    const info = document.createElement("div");
-    info.className = "mov-info";
-    const titulo = document.createElement("strong");
-    titulo.textContent = m.categoria;
-    const detalle = document.createElement("span");
-    const fecha = fmtFecha.format(new Date(`${m.fecha}T00:00:00Z`));
-    detalle.textContent = m.descripcion ? `${fecha} · ${m.descripcion}` : fecha;
-    info.append(titulo, detalle);
-
-    const monto = document.createElement("span");
-    monto.className = "mov-monto";
-    monto.textContent = `${m.tipo === "ingreso" ? "+" : "−"}${fmt.format(m.monto)}`;
-
-    const borrar = document.createElement("button");
-    borrar.className = "mov-borrar";
-    borrar.type = "button";
-    borrar.title = "Eliminar";
-    borrar.setAttribute("aria-label", `Eliminar ${m.categoria} de ${fmt.format(m.monto)}`);
-    borrar.textContent = "✕";
-    borrar.addEventListener("click", () => eliminar(m));
-
-    li.append(icono, info, monto, borrar);
-    lista.append(li);
-  }
+  $("#lista").replaceChildren(...visibles.map(m => {
+    const fecha = fechaLegible(m.fecha);
+    const origen = ORIGENES[m.origen];
+    return el("li", { class: `mov mov-${m.tipo}` },
+      el("span", { class: "mov-icono", text: m.tipo === "ingreso" ? "↑" : "↓" }),
+      el("div", { class: "mov-info" },
+        el("strong", { text: m.categoria }),
+        el("span", { text: m.descripcion ? `${fecha} · ${m.descripcion}` : fecha }),
+        origen && el("a", { class: "chip chip-origen", href: `#${m.origen}`, text: `Desde ${origen}` })
+      ),
+      el("span", { class: "mov-monto", text: `${m.tipo === "ingreso" ? "+" : "−"}${fmt.format(m.monto)}` }),
+      origen
+        ? el("span", { class: "mov-borrar-espacio", title: `Se elimina desde ${origen}` })
+        : el("button", {
+            class: "mov-borrar", type: "button", title: "Eliminar", text: "✕",
+            "aria-label": `Eliminar ${m.categoria} de ${fmt.format(m.monto)}`, onclick: () => eliminar(m)
+          })
+    );
+  }));
 }
 
 const NUEVO = "__nuevo__";
@@ -153,19 +144,16 @@ async function resolverConcepto() {
   if ($("#categoria").value !== NUEVO) return $("#categoria").value;
 
   const nombre = $("#nuevo-concepto").value.trim().replace(/\s+/g, " ");
-  if (!nombre) return null;
   const existente = conceptosDe(tipoActual).find(c => c.toLowerCase() === nombre.toLowerCase());
   if (existente) return existente;
 
-  await Promise.race([store.agregarConcepto(tipoActual, nombre), new Promise(r => setTimeout(r, 1500))]);
+  await sinEsperarDeMas(store.crear("conceptos", { tipo: tipoActual, nombre }));
   return nombre;
 }
 
-// ---------- Acciones ----------
-
 function cambiarTipo(tipo) {
   tipoActual = tipo;
-  document.querySelectorAll("[data-tipo]").forEach(b => b.setAttribute("aria-pressed", b.dataset.tipo === tipo));
+  $$("[data-tipo]").forEach(b => b.setAttribute("aria-pressed", b.dataset.tipo === tipo));
   $("#form-mov").dataset.tipo = tipo;
   $("#btn-guardar").textContent = tipo === "ingreso" ? "Registrar ingreso" : "Registrar egreso";
   renderCategorias();
@@ -183,15 +171,13 @@ async function guardar(ev) {
   btn.disabled = true;
   try {
     const categoria = await resolverConcepto();
-    const mov = {
+    await sinEsperarDeMas(store.crear("movimientos", {
       tipo: tipoActual,
       monto,
       categoria,
       descripcion: $("#descripcion").value.trim(),
       fecha: $("#fecha").value || hoyISO()
-    };
-    // Con la caché offline de Firestore la escritura queda en cola si no hay internet.
-    await Promise.race([store.agregarMovimiento(mov), new Promise(r => setTimeout(r, 1500))]);
+    }));
     $("#monto").value = "";
     $("#descripcion").value = "";
     $("#nuevo-concepto").value = "";
@@ -210,7 +196,7 @@ async function guardar(ev) {
 async function eliminar(m) {
   if (!confirm(`¿Eliminar ${m.categoria} por ${fmt.format(m.monto)}?`)) return;
   try {
-    await store.eliminarMovimiento(m.id);
+    await sinEsperarDeMas(store.eliminar("movimientos", m.id));
     toast("Movimiento eliminado");
   } catch (e) {
     console.error(e);
@@ -228,20 +214,13 @@ async function guardarAjustes(ev) {
   const umbral = leerMonto($("#umbral").value);
   if (umbral <= 0) { toast("El monto debe ser mayor a cero", true); return; }
   try {
-    await store.guardarAjustes({ umbralVerde: umbral });
+    await sinEsperarDeMas(store.combinar("ajustes", "general", { umbralVerde: umbral }));
     $("#dlg-ajustes").close();
     toast("Ajustes guardados");
   } catch (e) {
     console.error(e);
     toast("No se pudieron guardar los ajustes", true);
   }
-}
-
-function formatearCampoMonto(input) {
-  input.addEventListener("input", () => {
-    const n = leerMonto(input.value);
-    input.value = n ? fmtNum.format(n) : "";
-  });
 }
 
 // ---------- Sesión ----------
@@ -255,14 +234,18 @@ function mostrar(vista) {
 function alEntrar(usuario) {
   $("#usuario").textContent = usuario.email;
   desuscribir.forEach(f => f());
+  const ctx = { store, alCambiar: renderTiles };
   desuscribir = [
-    store.escucharMovimientos(m => { movimientos = m; render(); }, e => {
+    store.escuchar("movimientos", m => { movimientos = m; render(); }, e => {
       console.error(e);
       toast("Sin permiso para ver los datos. Revisa las reglas de Firestore.", true);
     }),
-    store.escucharAjustes(a => { ajustes = a; render(); }),
-    store.escucharConceptos(c => { conceptosExtra = c; renderCategorias(); })
+    store.escucharDoc("ajustes", "general", a => { ajustes = { umbralVerde: UMBRAL_VERDE_INICIAL, ...a }; render(); }),
+    store.escuchar("conceptos", c => { conceptosExtra = c; renderCategorias(); }),
+    ...MODULOS.flatMap(m => m.iniciar(ctx))
   ];
+  renderTiles();
+  navegar();
   mostrar("app");
 }
 
@@ -329,16 +312,17 @@ async function instalar() {
 // ---------- Inicio ----------
 
 async function iniciar() {
-  document.querySelectorAll(".nombre-iglesia").forEach(el => { el.textContent = NOMBRE_IGLESIA; });
+  $$(".nombre-iglesia").forEach(e => { e.textContent = NOMBRE_IGLESIA; });
+  MODULOS.forEach(m => $("#modulos").append(m.seccion));
   $("#fecha").value = hoyISO();
   cambiarTipo("ingreso");
   formatearCampoMonto($("#monto"));
   formatearCampoMonto($("#umbral"));
 
-  document.querySelectorAll("[data-tipo]").forEach(b => b.addEventListener("click", () => cambiarTipo(b.dataset.tipo)));
-  document.querySelectorAll("[data-filtro]").forEach(b => b.addEventListener("click", () => {
+  $$("[data-tipo]").forEach(b => b.addEventListener("click", () => cambiarTipo(b.dataset.tipo)));
+  $$("[data-filtro]").forEach(b => b.addEventListener("click", () => {
     filtroActual = b.dataset.filtro;
-    document.querySelectorAll("[data-filtro]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    $$("[data-filtro]").forEach(x => x.setAttribute("aria-pressed", x === b));
     renderLista();
   }));
   $("#form-mov").addEventListener("submit", guardar);
@@ -354,6 +338,7 @@ async function iniciar() {
   $("#btn-cancelar-ajustes").addEventListener("click", () => $("#dlg-ajustes").close());
   $("#btn-salir").addEventListener("click", () => store.logout());
   $("#btn-instalar").addEventListener("click", instalar);
+  window.addEventListener("hashchange", navegar);
 
   store = await crearStore();
   if (store.modo === "demo") {

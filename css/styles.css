@@ -250,3 +250,99 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 }
 .toast.visible { opacity: 1; transform: translate(-50%, 0); }
 .toast.error { background: var(--rojo); }
+
+/* ---------- Vistas y módulos ---------- */
+
+.vista { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+body[data-vista="votos"] .app { max-width: 1120px; }
+
+h3 { font-size: 1rem; margin: 0 0 10px; }
+.titulo-seccion { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 6px 2px -4px; }
+.ayuda { font-size: .8rem; color: var(--muted); margin: 6px 0 0; }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 155px), 1fr)); gap: 12px; margin-top: 12px; }
+.tile {
+  display: grid; gap: 2px; text-decoration: none; color: var(--texto);
+  background: var(--card); border: 1px solid var(--borde); border-radius: var(--radio);
+  box-shadow: var(--sombra); padding: 14px 16px; transition: transform .15s, border-color .15s;
+}
+.tile:hover, .tile:focus-visible { border-color: var(--primario); transform: translateY(-1px); }
+.tile-icono { font-size: 1.5rem; }
+.tile-titulo { font-weight: 700; }
+.tile-valor { font-size: 1.25rem; font-weight: 800; color: var(--ingreso); font-variant-numeric: tabular-nums; }
+.tile-detalle { font-size: .8rem; color: var(--muted); }
+
+.mod-cabecera { display: flex; align-items: center; gap: 12px; }
+.mod-cabecera h2 { margin: 0; font-size: 1.2rem; }
+.mod-cabecera a { text-decoration: none; display: inline-flex; align-items: center; }
+
+.cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-bottom: 8px; }
+.cifras > div { background: var(--fondo); border-radius: 10px; padding: 10px 12px; }
+.cifra { font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.cifra-rojo { color: var(--rojo); }
+
+.controles { display: flex; gap: 6px; }
+.controles select, .input-mes { width: auto; min-height: 38px; padding: 6px 10px; }
+
+.fila-3 { grid-template-columns: 1fr 1fr 1.3fr; }
+@media (max-width: 420px) { .fila-3 { grid-template-columns: 1fr 1fr; } .fila-3 > :last-child { grid-column: 1 / -1; } }
+
+/* Mensajes de evaluación (presupuesto) */
+.chip { display: inline-block; width: fit-content; max-width: 100%; white-space: normal !important; font-size: .75rem !important; font-weight: 600; padding: 2px 8px; border-radius: 99px; margin-top: 3px; text-decoration: none; }
+.chip-verde { background: var(--ingreso-suave); color: var(--verde) !important; }
+.chip-naranja { background: #fff1e0; color: #b45309 !important; }
+.chip-rojo { background: #fde8e8; color: var(--rojo) !important; }
+.chip-neutro, .chip-origen { background: var(--fondo); color: var(--muted) !important; }
+.evaluacion { margin: 14px 0 0; padding: 10px 12px; border-radius: 10px; font-weight: 700; font-size: .9rem; }
+.evaluacion[data-estado="verde"] { background: var(--ingreso-suave); color: var(--verde); }
+.evaluacion[data-estado="naranja"] { background: #fff1e0; color: #b45309; }
+.evaluacion[data-estado="rojo"] { background: #fde8e8; color: var(--rojo); }
+.evaluacion[data-estado="neutro"] { background: var(--fondo); color: var(--muted); }
+
+.btn-ingreso { background: var(--ingreso) !important; border-color: var(--ingreso) !important; }
+.btn-ingreso-suave { color: var(--ingreso); border-color: var(--ingreso); }
+.btn-rojo { background: var(--rojo) !important; border-color: var(--rojo) !important; }
+.btn-peligro { color: var(--rojo); display: block; margin: 14px auto 0; }
+.mov-borrar-espacio { width: 32px; flex-shrink: 0; }
+
+details.card > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; }
+details.card > summary::after { content: "▾"; color: var(--muted); }
+details[open].card > summary::after { content: "▴"; }
+details.card > summary h3 { margin: 0; }
+.culto-edit { border-top: 1px solid var(--borde); padding: 6px 0 12px; }
+.culto-edit label { margin-top: 8px; }
+.culto-acciones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.btn-guardar-culto { background: var(--primario); color: var(--primario-texto); border-color: var(--primario); }
+
+/* Tablas */
+.tabla-scroll { overflow-x: auto; margin: 8px -4px 0; padding: 0 4px; }
+.tabla { width: 100%; border-collapse: collapse; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.tabla th, .tabla td { padding: 6px 6px; text-align: left; border-bottom: 1px solid var(--borde); }
+.tabla thead th { font-size: .75rem; color: var(--muted); font-weight: 600; }
+
+/* Votos */
+input[type="search"] { margin-top: 4px; }
+.leyenda-fila { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; }
+.tabla-votos { min-width: 760px; }
+.tabla-votos th, .tabla-votos td { text-align: center; padding: 4px 3px; }
+.tabla-votos .col-nombre { text-align: left; position: sticky; left: 0; background: var(--card); z-index: 1; min-width: 150px; max-width: 190px; }
+.tabla-votos thead .mes-actual { color: var(--primario); font-weight: 800; }
+.btn-nombre { font: inherit; text-align: left; background: none; border: 0; color: var(--texto); cursor: pointer; padding: 4px 2px; display: grid; width: 100%; }
+.btn-nombre span { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn-nombre small, .debe small { color: var(--muted); font-size: .72rem; display: block; }
+.celda, .celda-mini {
+  width: 36px; height: 34px; border-radius: 8px; border: 1px solid var(--borde);
+  display: inline-grid; place-items: center; font-weight: 800; font-size: .85rem; cursor: pointer; background: var(--card); color: var(--muted);
+}
+.celda-mini { width: 22px; height: 20px; font-size: .7rem; cursor: default; vertical-align: middle; }
+.celda:disabled { cursor: default; opacity: .5; }
+.e-pagado { background: var(--verde); border-color: var(--verde); color: #fff; }
+.e-mitad { background: var(--naranja); border-color: var(--naranja); color: #fff; }
+.e-atrasado { background: var(--rojo); border-color: var(--rojo); color: #fff; }
+.e-pendiente { background: var(--card); border-style: dashed; border-color: var(--muted); }
+.e-futuro { background: var(--fondo); border-color: transparent; }
+.e-na { background: transparent; border-color: transparent; }
+.debe { color: var(--rojo); font-weight: 700; white-space: nowrap; }
+.al-dia { color: var(--verde); font-weight: 700; }
+.tabla-votos tfoot th, .tabla-votos tfoot td { font-weight: 700; font-size: .75rem; border-bottom: 0; }
+.total-mes { color: var(--ingreso); }
