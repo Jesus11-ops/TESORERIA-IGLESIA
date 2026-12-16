@@ -71,3 +71,37 @@ export function el(tag, props = {}, ...hijos) {
   for (const h of hijos.flat()) if (h != null && h !== false) nodo.append(h);
   return nodo;
 }
+
+// ---------- Indicadores y consejos ----------
+
+export function porcentaje(x) {
+  return x == null || !isFinite(x) ? "—" : `${Math.round(x * 100)}%`;
+}
+
+// verde ≥ 90 %, naranja ≥ 60 %, rojo por debajo.
+export function nivelDe(x) {
+  if (x == null || !isFinite(x)) return "neutro";
+  return x >= 0.9 ? "verde" : x >= 0.6 ? "naranja" : "rojo";
+}
+
+const ICONOS_CONSEJO = { bien: "✅", atencion: "⚠️", alerta: "🔴", info: "💡" };
+
+// consejos: [{ nivel: "bien" | "atencion" | "alerta" | "info", texto }]
+export function renderConsejos(ul, consejos) {
+  ul.replaceChildren(...consejos.map(c => el("li", { class: `consejo consejo-${c.nivel}` },
+    el("span", { class: "consejo-icono", "aria-hidden": "true", text: ICONOS_CONSEJO[c.nivel] }),
+    el("span", { text: c.texto })
+  )));
+}
+
+export function tablaConsejos(consejos) {
+  return {
+    titulo: "Para mejorar",
+    columnas: [{ titulo: "Nivel" }, { titulo: "Observación" }],
+    filas: consejos.map(c => [{ bien: "Bien", atencion: "Atención", alerta: "Alerta", info: "Dato" }[c.nivel], c.texto])
+  };
+}
+
+export function mesAnterior(año, mes) {
+  return mes === 0 ? { año: año - 1, mes: 11 } : { año, mes: mes - 1 };
+}

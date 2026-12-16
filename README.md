@@ -20,6 +20,8 @@ App web instalable (PWA) para la tesorería de la IPUC Central Sahagún – Dist
   - Muestra cuántos meses debe cada creyente y cuánto dinero es, lo recogido por mes y por año, y el total por cobrar.
   - Cada pago entra solo a la Caja general como ingreso "Votos".
 
+- **💡 Para mejorar** (en la Caja general, Ofrendas y Votos): observaciones automáticas en verde, naranja o rojo, por ejemplo el porcentaje de la meta, la comparación con el mes anterior, a quién visitar, la directiva que no llegó a su presupuesto, el mayor gasto y para cuántos meses alcanza el fondo.
+- **Votos: metas**: meta del mes (la suma de los votos de quienes ya empezaron), meta del año, porcentaje recogido con barra y gráfica mes a mes.
 - **📄 Reportes** (en la Caja general y en cada módulo): se elige por mes o por año, y luego:
   - **Imprimir o guardar PDF**: hoja limpia con logo, resumen y tablas. En la ventana de impresión se elige "Guardar como PDF".
   - **Descargar Excel**: un archivo `.xlsx` con una hoja de resumen y una hoja por cada tabla, con los montos como números en formato $.

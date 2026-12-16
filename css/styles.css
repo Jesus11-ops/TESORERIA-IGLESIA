@@ -386,3 +386,39 @@ input[type="search"] { margin-top: 4px; }
   .rep-vacio { color: #555; font-style: italic; }
   .rep-pie { margin-top: 18px; font-size: 8.5pt; color: #555; border-top: 1px solid #ccc; padding-top: 6px; }
 }
+
+/* ---------- Indicadores, gráfica y consejos ---------- */
+
+[data-nivel="verde"] { --nivel: var(--verde); }
+[data-nivel="naranja"] { --nivel: var(--naranja); }
+[data-nivel="rojo"] { --nivel: var(--rojo); }
+[data-nivel="neutro"] { --nivel: var(--muted); }
+
+.meta-bloque { background: var(--fondo); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+.meta-fila { display: flex; justify-content: space-between; align-items: baseline; font-weight: 700; }
+.meta-fila strong { font-size: 1.5rem; color: var(--nivel, var(--texto)); font-variant-numeric: tabular-nums; }
+.barra-meta { height: 10px; background: var(--borde); border-radius: 99px; overflow: hidden; margin: 6px 0; }
+.barra-meta > div { height: 100%; width: 0; background: var(--nivel, var(--primario)); border-radius: 99px; transition: width .4s; }
+
+.grafica-meses { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.gm-fila { display: grid; grid-template-columns: 34px 1fr 44px; grid-template-areas: "mes barra pct" ". monto monto"; column-gap: 8px; align-items: center; }
+.gm-mes { grid-area: mes; font-size: .8rem; font-weight: 700; color: var(--muted); }
+.gm-barra { grid-area: barra; height: 14px; background: var(--fondo); border-radius: 99px; overflow: hidden; }
+.gm-relleno { height: 100%; background: var(--nivel, var(--primario)); border-radius: 99px; }
+.gm-pct { grid-area: pct; font-size: .85rem; font-weight: 800; text-align: right; color: var(--nivel, var(--muted)); font-variant-numeric: tabular-nums; }
+.gm-monto { grid-area: monto; font-size: .72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.gm-futuro { opacity: .45; }
+@media (min-width: 700px) {
+  .gm-fila { grid-template-columns: 40px 1fr 50px 230px; grid-template-areas: "mes barra pct monto"; }
+  .gm-monto { text-align: right; font-size: .78rem; }
+}
+
+.tabla-votos tfoot .pct-meta { color: var(--nivel, var(--muted)); font-weight: 800; }
+
+.consejos { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 8px; }
+.consejo { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; font-size: .88rem; background: var(--fondo); border-left: 4px solid var(--muted); }
+.consejo-icono { flex-shrink: 0; }
+.consejo-bien { border-left-color: var(--verde); }
+.consejo-atencion { border-left-color: var(--naranja); }
+.consejo-alerta { border-left-color: var(--rojo); }
+.consejo-info { border-left-color: var(--primario); }

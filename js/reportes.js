@@ -11,6 +11,7 @@ import { NOMBRE_IGLESIA } from "./firebase-config.js";
 
 const XLSX_URL = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
 const FORMATO_DINERO = '"$"#,##0';
+const TITULO_APP = document.title;
 
 let fuenteActual = null;
 let tipoPeriodo = "mes";
@@ -127,9 +128,8 @@ function imprimir(rep) {
   document.body.append(hoja);
 
   // El título de la página es el nombre que sugiere el navegador para el PDF.
-  const tituloOriginal = document.title;
   document.title = `${rep.titulo} - ${rep.subtitulo}`;
-  const restaurar = () => { document.title = tituloOriginal; };
+  const restaurar = () => { document.title = TITULO_APP; };
   window.addEventListener("afterprint", restaurar, { once: true });
   setTimeout(() => { window.print(); setTimeout(restaurar, 2000); }, 100);
 }

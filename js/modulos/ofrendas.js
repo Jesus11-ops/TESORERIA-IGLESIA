@@ -2,7 +2,7 @@
 // Cada ofrenda registrada entra también como ingreso a la Caja general.
 import {
   $, el, fmt, toast, hoyISO, isoDe, mesActualISO, fechaLegible, leerMonto, ponerMonto,
-  formatearCampoMonto, sinEsperarDeMas, DIAS, MESES
+  formatearCampoMonto, sinEsperarDeMas, DIAS, MESES, porcentaje, nivelDe, renderConsejos, tablaConsejos
 } from "../util.js";
 
 // Cultos fijos de la iglesia. Se pueden editar, quitar o agregar otros desde la app.
@@ -55,6 +55,11 @@ const HTML = `
         <tbody></tbody>
       </table>
     </div>
+  </section>
+
+  <section class="card">
+    <h3>💡 Para mejorar</h3>
+    <ul class="consejos" data-o="consejos"></ul>
   </section>
 
   <section class="card">
@@ -160,6 +165,89 @@ export function crearModuloOfrendas() {
     p.textContent = ev.texto;
   }
 
+  // Cultos que ya debieron hacerse en el mes (hasta hoy) y no tienen ofrenda registrada.
+  function cultosSinRegistrar(mes) {
+    const [a, m] = mes.split("-").map(Number);
+    const hoy = hoyISO();
+    const faltan = [];
+    for (let dia = 1; dia <= new Date(a, m, 0).getDate(); dia++) {
+      const fecha = `${mes}-${String(dia).padStart(2, "0")}`;
+      if (fecha > hoy) break;
+      const diaSemana = new Date(a, m - 1, dia).getDay();
+      for (const c of cultos.filter(x => x.dia === diaSemana)) {
+        if (!ofrendas.some(o => o.cultoId === c.id && o.fecha === fecha)) faltan.push({ c, fecha });
+      }
+    }
+    return faltan;
+  }
+
+  function consejosOfrendas(mes) {
+    const [a, m] = mes.split("-").map(Number);
+    const nombreMes = `${MESES[m - 1].toLowerCase()} ${a}`;
+    const delMes = ofrendasDelMes(mes);
+    const lista = [];
+
+    const sinPresupuesto = cultos.filter(c => !c.presupuesto);
+    if (sinPresupuesto.length) {
+      lista.push({ nivel: "atencion", texto: `${sinPresupuesto.length} culto(s) no tienen presupuesto fijo (${sinPresupuesto.map(c => c.nombre).join(", ")}). Defínelo en “Cultos y presupuestos” para poder medirlos.` });
+    }
+
+    if (!delMes.length) {
+      lista.push({ nivel: "info", texto: `No hay ofrendas registradas en ${nombreMes}.` });
+      return lista;
+    }
+
+    const conP = delMes.filter(o => o.presupuesto > 0);
+    const total = delMes.reduce((s, o) => s + o.monto, 0);
+    if (conP.length) {
+      const recogido = conP.reduce((s, o) => s + o.monto, 0);
+      const presupuesto = conP.reduce((s, o) => s + o.presupuesto, 0);
+      const pct = recogido / presupuesto;
+      const cumplidos = conP.filter(o => o.monto >= o.presupuesto).length;
+      lista.push({
+        nivel: pct >= 1 ? "bien" : pct >= 0.8 ? "atencion" : "alerta",
+        texto: `En ${nombreMes} las ofrendas llegaron al ${porcentaje(pct)} del presupuesto (${fmt.format(recogido)} de ${fmt.format(presupuesto)}); ${cumplidos} de ${conP.length} cultos cumplieron.`
+      });
+
+      const porDirectiva = new Map();
+      for (const o of conP) {
+        const d = porDirectiva.get(o.directiva) || { recogido: 0, presupuesto: 0 };
+        d.recogido += o.monto; d.presupuesto += o.presupuesto;
+        porDirectiva.set(o.directiva, d);
+      }
+      const dirs = [...porDirectiva].map(([nombre, d]) => ({ nombre, ...d, pct: d.recogido / d.presupuesto }));
+      if (dirs.length > 1) {
+        const mejor = dirs.reduce((x, y) => (y.pct > x.pct ? y : x));
+        lista.push({ nivel: "bien", texto: `La directiva que mejor cumplió fue ${mejor.nombre}: ${porcentaje(mejor.pct)} de su presupuesto.` });
+      }
+      dirs.filter(d => d.pct < 1).sort((x, y) => x.pct - y.pct).slice(0, 3).forEach(d => lista.push({
+        nivel: d.pct >= 0.8 ? "atencion" : "alerta",
+        texto: `${d.nombre} llegó al ${porcentaje(d.pct)} de su presupuesto (faltaron ${fmt.format(d.presupuesto - d.recogido)}). Conviene hablar con la directiva para animar la ofrenda.`
+      }));
+    }
+
+    const anterior = m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, "0")}`;
+    const totalAnterior = ofrendasDelMes(anterior).reduce((s, o) => s + o.monto, 0);
+    if (totalAnterior) {
+      const cambio = total / totalAnterior - 1;
+      if (Math.abs(cambio) >= 0.01) lista.push({
+        nivel: cambio > 0 ? "bien" : "atencion",
+        texto: `El total de ofrendas ${cambio > 0 ? "subió" : "bajó"} ${porcentaje(Math.abs(cambio))} frente al mes anterior (${fmt.format(totalAnterior)} → ${fmt.format(total)}).`
+      });
+    }
+
+    const mayor = delMes.reduce((x, y) => (y.monto > x.monto ? y : x));
+    const menor = delMes.reduce((x, y) => (y.monto < x.monto ? y : x));
+    lista.push({ nivel: "info", texto: `Promedio por culto: ${fmt.format(total / delMes.length)}. Más alta: ${mayor.nombre} (${fmt.format(mayor.monto)}, ${fechaLegible(mayor.fecha)}).${delMes.length > 1 ? ` Más baja: ${menor.nombre} (${fmt.format(menor.monto)}, ${fechaLegible(menor.fecha)}).` : ""}` });
+
+    const faltan = cultosSinRegistrar(mes);
+    if (faltan.length) {
+      const ejemplos = faltan.slice(0, 4).map(f => `${f.c.nombre} del ${fechaLegible(f.fecha)}`).join("; ");
+      lista.push({ nivel: "atencion", texto: `Faltan por registrar ${faltan.length} culto(s) de ${nombreMes}: ${ejemplos}${faltan.length > 4 ? "…" : ""}.` });
+    }
+    return lista;
+  }
+
   function renderResumen() {
     const mes = q("mes").value || mesActualISO();
     const delMes = ofrendasDelMes(mes);
@@ -188,6 +276,7 @@ export function crearModuloOfrendas() {
         el("td", { text: d.conPresupuesto ? `${d.cumplidos} de ${d.conPresupuesto}` : "—" })
       )));
     q("tabla-directivas").hidden = porDirectiva.size === 0;
+    renderConsejos(q("consejos"), consejosOfrendas(mes));
 
     const lista = delMes.sort((x, y) => y.fecha.localeCompare(x.fecha) || y.creadoEn - x.creadoEn);
     q("vacia").hidden = lista.length > 0;
@@ -408,7 +497,8 @@ export function crearModuloOfrendas() {
               o.presupuesto ? o.monto - o.presupuesto : "", evaluarOfrenda(o.monto, o.presupuesto).texto
             ]),
             totales: ["Totales", "", "", totalPresupuesto, total, "", ""]
-          }
+          },
+          ...(p.tipo === "mes" ? [tablaConsejos(consejosOfrendas(p.valor))] : [])
         ]
       };
     },

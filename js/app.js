@@ -1,6 +1,9 @@
 import { crearStore } from "./store.js";
 import { NOMBRE_IGLESIA, UMBRAL_VERDE_INICIAL } from "./firebase-config.js";
-import { $, $$, el, fmt, fmtNum, fechaLegible, hoyISO, leerMonto, formatearCampoMonto, toast, sinEsperarDeMas } from "./util.js";
+import {
+  $, $$, el, fmt, fmtNum, fechaLegible, hoyISO, leerMonto, formatearCampoMonto, toast, sinEsperarDeMas,
+  MESES, porcentaje, renderConsejos, tablaConsejos, mesAnterior
+} from "./util.js";
 import { crearModuloOfrendas } from "./modulos/ofrendas.js";
 import { crearModuloVotos } from "./modulos/votos.js";
 import { abrirReportes } from "./reportes.js";
@@ -80,6 +83,78 @@ function render() {
   $("#cuenta-egresos").textContent = contar(movimientos.filter(m => m.tipo === "egreso").length);
 
   renderLista();
+  const hoy = new Date();
+  $("#titulo-analisis").textContent = `💡 Análisis de ${MESES[hoy.getMonth()].toLowerCase()}`;
+  renderConsejos($("#consejos-caja"), consejosCaja(hoy.getFullYear(), hoy.getMonth()));
+}
+
+const claveMes = (año, mes) => `${año}-${String(mes + 1).padStart(2, "0")}`;
+
+function consejosCaja(año, mes) {
+  const lista = [];
+  const delMes = movimientos.filter(m => m.fecha.startsWith(claveMes(año, mes)));
+  const ingresos = sumar(delMes, "ingreso");
+  const egresos = sumar(delMes, "egreso");
+  const nombreMes = MESES[mes].toLowerCase();
+
+  const saldo = sumar(movimientos, "ingreso") - sumar(movimientos, "egreso");
+  if (saldo <= 0) lista.push({ nivel: "alerta", texto: "La caja está en cero o en negativo. Hay que frenar gastos hasta que entren fondos." });
+  else if (saldo < ajustes.umbralVerde) lista.push({ nivel: "atencion", texto: `Faltan ${fmt.format(ajustes.umbralVerde - saldo)} para llegar a la meta de fondo suficiente (${fmt.format(ajustes.umbralVerde)}).` });
+  else lista.push({ nivel: "bien", texto: `El fondo supera la meta de ${fmt.format(ajustes.umbralVerde)} por ${fmt.format(saldo - ajustes.umbralVerde)}.` });
+
+  if (!delMes.length) {
+    lista.push({ nivel: "info", texto: `Todavía no hay movimientos en ${nombreMes}.` });
+    return lista;
+  }
+
+  if (egresos > ingresos) {
+    lista.push({ nivel: "alerta", texto: `En ${nombreMes} se ha gastado más de lo que entró: egresos ${fmt.format(egresos)} contra ingresos ${fmt.format(ingresos)} (${fmt.format(ingresos - egresos)}).` });
+  } else if (ingresos && egresos / ingresos > 0.8) {
+    lista.push({ nivel: "atencion", texto: `Los egresos de ${nombreMes} ya son el ${porcentaje(egresos / ingresos)} de los ingresos. Queda poco margen.` });
+  } else {
+    lista.push({ nivel: "bien", texto: `En ${nombreMes} entraron ${fmt.format(ingresos)} y salieron ${fmt.format(egresos)}: quedan ${fmt.format(ingresos - egresos)} a favor.` });
+  }
+
+  if (ingresos) {
+    const porOrigen = new Map();
+    for (const m of delMes.filter(x => x.tipo === "ingreso")) {
+      const clave = ORIGENES[m.origen] || m.categoria;
+      porOrigen.set(clave, (porOrigen.get(clave) || 0) + m.monto);
+    }
+    const partes = [...porOrigen].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${porcentaje(v / ingresos)}`).join(", ");
+    lista.push({ nivel: "info", texto: `De dónde vienen los ingresos de ${nombreMes}: ${partes}.` });
+  }
+
+  if (egresos) {
+    const porConcepto = new Map();
+    for (const m of delMes.filter(x => x.tipo === "egreso")) porConcepto.set(m.categoria, (porConcepto.get(m.categoria) || 0) + m.monto);
+    const [concepto, valor] = [...porConcepto].sort((a, b) => b[1] - a[1])[0];
+    lista.push({ nivel: "info", texto: `El mayor gasto de ${nombreMes} es ${concepto}: ${fmt.format(valor)} (${porcentaje(valor / egresos)} de los egresos).` });
+  }
+
+  const ant = mesAnterior(año, mes);
+  const delAnterior = movimientos.filter(m => m.fecha.startsWith(claveMes(ant.año, ant.mes)));
+  const egresosAnt = sumar(delAnterior, "egreso");
+  if (egresosAnt && egresos > egresosAnt * 1.2) {
+    lista.push({ nivel: "atencion", texto: `Los gastos de ${nombreMes} ya superan en ${porcentaje(egresos / egresosAnt - 1)} a los de ${MESES[ant.mes].toLowerCase()} (${fmt.format(egresosAnt)}).` });
+  }
+
+  // ¿Para cuántos meses de gastos alcanza el fondo? (promedio de los 3 meses anteriores)
+  let gastos = 0, meses = 0, cursor = { año, mes };
+  for (let i = 0; i < 3; i++) {
+    cursor = mesAnterior(cursor.año, cursor.mes);
+    const g = sumar(movimientos.filter(m => m.fecha.startsWith(claveMes(cursor.año, cursor.mes))), "egreso");
+    if (g) { gastos += g; meses++; }
+  }
+  if (meses && saldo > 0) {
+    const promedio = gastos / meses;
+    const alcanza = saldo / promedio;
+    lista.push({
+      nivel: alcanza >= 3 ? "bien" : alcanza >= 1 ? "info" : "atencion",
+      texto: `Con el gasto promedio de los últimos meses (${fmt.format(promedio)} al mes), el fondo alcanza para ${alcanza.toLocaleString("es-CO", { maximumFractionDigits: 1 })} mes(es).`
+    });
+  }
+  return lista;
 }
 
 function contar(n) {
@@ -274,7 +349,8 @@ function reporteCaja(p) {
           m.tipo === "ingreso" ? m.monto : "", m.tipo === "egreso" ? m.monto : ""
         ]),
         totales: ["Totales", "", "", "", "", ingresos, egresos]
-      }
+      },
+      ...(p.tipo === "mes" ? [tablaConsejos(consejosCaja(p.año, p.mes))] : [])
     ]
   };
 }
