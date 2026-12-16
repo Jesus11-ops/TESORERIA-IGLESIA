@@ -7,10 +7,11 @@ import {
 import { crearModuloOfrendas } from "./modulos/ofrendas.js";
 import { crearModuloVotos } from "./modulos/votos.js";
 import { crearModuloApuntes } from "./modulos/apuntes.js";
+import { crearModuloCompromisos } from "./modulos/compromisos.js";
 import { abrirReportes } from "./reportes.js";
 
 // Módulos (recuadros). Para agregar uno nuevo: crear js/modulos/<nombre>.js y sumarlo aquí.
-const MODULOS = [crearModuloOfrendas(), crearModuloVotos(), crearModuloApuntes()];
+const MODULOS = [crearModuloCompromisos(), crearModuloOfrendas(), crearModuloVotos(), crearModuloApuntes()];
 
 const CATEGORIAS = {
   ingreso: ["Diezmos", "Ofrendas", "Votos", "Primicias", "Donaciones", "Actividades y eventos", "Otros ingresos"],
@@ -23,7 +24,7 @@ const ESTADOS = {
   rojo:    "Sin fondos"
 };
 
-const ORIGENES = { ofrendas: "Ofrendas por culto", votos: "Votos mensuales" };
+const ORIGENES = { ofrendas: "Ofrendas por culto", votos: "Votos mensuales", compromisos: "Compromisos" };
 
 let store;
 let movimientos = [];
@@ -42,12 +43,16 @@ export function calcularEstado(saldo, umbralVerde) {
 // ---------- Recuadros de inicio y navegación ----------
 
 function renderTiles() {
+  // Avisos de los módulos (por ejemplo, compromisos vencidos o por vencer).
+  $("#alertas").replaceChildren(...MODULOS.map(m => m.alerta?.()).filter(Boolean).map(a =>
+    el("a", { class: `consejo consejo-${a.nivel} alerta-inicio`, href: a.enlace }, el("span", { text: a.texto }), el("span", { class: "alerta-ir", text: "Ver →" }))
+  ));
   $("#tiles").replaceChildren(...MODULOS.map(m => {
     const r = m.resumen();
     return el("a", { class: "tile", href: `#${m.id}` },
       el("span", { class: "tile-icono", text: m.icono }),
       el("span", { class: "tile-titulo", text: m.titulo }),
-      el("span", { class: "tile-valor", text: r.valor }),
+      el("span", { class: "tile-valor", "data-nivel": r.nivel, text: r.valor }),
       el("span", { class: "tile-detalle", text: r.detalle })
     );
   }));

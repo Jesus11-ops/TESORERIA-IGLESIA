@@ -479,3 +479,43 @@ body.solo-lectura .entrada-check { pointer-events: none; }
 .ultima-ofrenda[data-estado="naranja"] { border-left-color: var(--naranja); }
 .ultima-ofrenda[data-estado="rojo"] { border-left-color: var(--rojo); }
 .ultima-ofrenda p { font-size: .9rem; font-weight: 600; }
+
+/* ---------- Compromisos ---------- */
+
+.alertas { display: grid; gap: 8px; }
+.alertas:empty { display: none; }
+.alerta-inicio { text-decoration: none; color: var(--texto); align-items: center; font-weight: 600; background: var(--card); box-shadow: var(--sombra); }
+.alerta-inicio > :first-child { flex: 1; }
+.alerta-ir { color: var(--primario); font-size: .85rem; white-space: nowrap; }
+
+.card-urgente { border-top: 4px solid var(--muted); }
+.card-urgente[data-estado="vencido"], .card-urgente[data-estado="urgente"] { border-top-color: var(--rojo); }
+.card-urgente[data-estado="en-curso"] { border-top-color: var(--naranja); }
+.card-urgente[data-estado="proximo"] { border-top-color: var(--primario); }
+.card-urgente[data-estado="hecho"] { border-top-color: var(--verde); }
+.urgente-nombre { font-size: 1.25rem; font-weight: 800; }
+.urgente-tiempo { font-size: 1.05rem; font-weight: 800; margin: 2px 0 4px; }
+.card-urgente[data-estado="vencido"] .urgente-tiempo, .card-urgente[data-estado="urgente"] .urgente-tiempo { color: var(--rojo); }
+.card-urgente[data-estado="en-curso"] .urgente-tiempo { color: #b45309; }
+.card-urgente[data-estado="proximo"] .urgente-tiempo { color: var(--primario); }
+.urgente-ok { color: var(--verde); font-weight: 700; }
+
+.compromisos, .lista-compromisos { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.comp { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--fondo); border-left: 4px solid var(--muted); }
+.comp-vencido, .comp-urgente { border-left-color: var(--rojo); }
+.comp-en-curso { border-left-color: var(--naranja); }
+.comp-proximo { border-left-color: var(--primario); }
+.comp-hecho { border-left-color: var(--verde); }
+.comp-hecho strong { text-decoration: line-through; color: var(--muted); }
+.comp-cuerpo { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.btn-hecho { background: var(--verde); border-color: var(--verde); color: #fff; white-space: nowrap; }
+.chip-comp-vencido, .chip-comp-urgente { background: #fde8e8; color: var(--rojo) !important; }
+.chip-comp-en-curso { background: #fff1e0; color: #b45309 !important; }
+.chip-comp-proximo { background: #e8ecff; color: var(--primario) !important; }
+.chip-comp-hecho { background: var(--ingreso-suave); color: var(--verde) !important; }
+
+.comp-plantilla { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--borde); border-radius: 10px; }
+.comp-plantilla.pausado { opacity: .6; }
+.comp-acciones { display: flex; flex-wrap: wrap; gap: 6px; }
+.comp-acciones a { text-decoration: none; display: inline-flex; align-items: center; }
+.tile-valor[data-nivel] { color: var(--nivel); }

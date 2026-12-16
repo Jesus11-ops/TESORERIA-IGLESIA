@@ -108,6 +108,26 @@ service cloud.firestore {
         && datos().fecha is string;
     }
 
+    // Módulo: compromisos.
+    match /compromisos/{id} {
+      allow read: if puedeVer();
+      allow delete: if editor();
+      allow create, update: if editor()
+        && textoValido('nombre', 100)
+        && datos().tipo in ['mensual', 'unico']
+        && montoValido('monto');
+    }
+
+    match /compromisosCumplidos/{id} {
+      allow read: if puedeVer();
+      allow delete: if editor();
+      allow create, update: if editor()
+        && datos().compromisoId is string
+        && datos().periodo is string
+        && datos().fecha is string
+        && montoValido('monto');
+    }
+
     match /ajustes/{id} {
       allow read: if puedeVer();
       allow write: if editor()

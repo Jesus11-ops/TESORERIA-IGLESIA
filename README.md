@@ -21,6 +21,11 @@ App web instalable (PWA) para la tesorería de la IPUC Central Sahagún – Dist
   - Muestra cuántos meses debe cada creyente y cuánto dinero es, lo recogido por mes y por año, y el total por cobrar.
   - Cada pago entra solo a la Caja general como ingreso "Votos".
 
+- **📅 Compromisos**: envíos de dinero y tareas con fecha mínima y máxima, que se repiten cada mes (del día X al Y) o son de una sola vez.
+  - Muestra arriba **lo más urgente** y cuánto tiempo queda, la lista **Por atender** (vencidos, en plazo y próximos), el avance del mes y el registro mes a mes.
+  - Lo que no se marca como realizado sigue saliendo como **vencido** hasta que se haga. El Inicio avisa cuando hay algo vencido o por vencer en 3 días.
+  - Al marcarlo realizado se puede registrar el egreso en la Caja general.
+  - Botón **Google Calendar** para que el celular recuerde cada mes.
 - **📝 Apuntes**: notas con título a las que se les agregan entradas con fecha cuando haga falta (por ejemplo, "Ofrenda por Nequi martes"). Incluye el apunte fijo **Preguntas al pastor**, donde cada pregunta se marca como respondida y se le puede anotar la respuesta.
 - **💡 Para mejorar** (en la Caja general, Ofrendas y Votos): observaciones automáticas en verde, naranja o rojo, por ejemplo el porcentaje de la meta, la comparación con el mes anterior, a quién visitar, la directiva que no llegó a su presupuesto, el mayor gasto y para cuántos meses alcanza el fondo.
 - **Votos: metas**: meta del mes (la suma de los votos de quienes ya empezaron), meta del año, porcentaje recogido con barra y gráfica mes a mes.
@@ -63,6 +68,7 @@ js/store.js               Datos: Firebase (Auth + Firestore) o modo de prueba
 js/modulos/ofrendas.js    Módulo Ofrendas por culto
 js/modulos/votos.js       Módulo Votos mensuales
 js/modulos/apuntes.js     Módulo Apuntes (incluye Preguntas al pastor)
+js/modulos/compromisos.js Módulo Compromisos (pagos y tareas con plazo)
 js/firebase-config.js     Configuración de Firebase y nombre de la iglesia
 manifest.webmanifest      Datos para instalar como app
 sw.js                     Funcionamiento sin internet (subir CACHE en cada cambio)
@@ -85,6 +91,8 @@ firestore.rules           Reglas de seguridad de la base de datos
 - `votosPagos/<creyenteId>_<año>_<mes>`: `{ creyenteId, nombre, anio, mes (1-12), monto, fecha }`
 - `apuntes`: `{ titulo, fijo, actualizadoEn }` (el fijo tiene id `preguntas-pastor`)
 - `apuntesEntradas`: `{ apunteId, texto, fecha, hecho, respuesta? }`
+- `compromisos`: `{ nombre, tipo: "mensual"|"unico", diaMin, diaMax, desde, fechaMin, fechaMax, monto, detalle, activo }`
+- `compromisosCumplidos/<compromisoId>_<AAAA-MM | unico>`: `{ compromisoId, nombre, periodo, fecha, monto, nota, conEgreso }`
 - `ajustes/general`: `{ umbralVerde }`
 
 ## Probar en el computador
