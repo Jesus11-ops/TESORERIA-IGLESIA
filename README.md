@@ -26,6 +26,12 @@ App web instalable (PWA) para la tesorería de la IPUC Central Sahagún – Dist
   - Lo que no se marca como realizado sigue saliendo como **vencido** hasta que se haga. El Inicio avisa cuando hay algo vencido o por vencer en 3 días.
   - Al marcarlo realizado se puede registrar el egreso en la Caja general.
   - Botón **Google Calendar** para que el celular recuerde cada mes.
+- **🪑 Sillas**: lista de los creyentes que se comprometieron a dar sillas ($200.000 cada una, el valor se puede cambiar por persona).
+  - De cada uno: cuántas sillas va a dar, cuántas ya quedaron pagadas, el total, lo abonado, lo que falta, la fecha del último abono y la fecha en que pagó completo.
+  - Se puede pagar completo o por abonos, y cada abono dice si fue en **efectivo** o en **cuenta**. No deja abonar más de lo que falta.
+  - **Dónde está el dinero**: cuánto hay en efectivo y cuánto en la cuenta. Los botones "Saqué de la cuenta" y "Consigné a la cuenta" pasan la plata de un lado al otro, y "Registrar gasto" la descuenta (por ejemplo, el pago al proveedor).
+  - 📲 Comprobante de cada abono y estado de cuenta por WhatsApp (si tiene celular, le llega directo al creyente).
+  - Este dinero se lleva **aparte de la Caja general** y solo lo ven los editores.
 - **📝 Apuntes**: notas con título a las que se les agregan entradas con fecha cuando haga falta (por ejemplo, "Ofrenda por Nequi martes"). Incluye el apunte fijo **Preguntas al pastor**, donde cada pregunta se marca como respondida y se le puede anotar la respuesta.
 - **💡 Para mejorar** (en la Caja general, Ofrendas y Votos): observaciones automáticas en verde, naranja o rojo, por ejemplo el porcentaje de la meta, la comparación con el mes anterior, a quién visitar, la directiva que no llegó a su presupuesto, el mayor gasto y para cuántos meses alcanza el fondo.
 - **Votos: metas**: meta del mes (la suma de los votos de quienes ya empezaron), meta del año, porcentaje recogido con barra y gráfica mes a mes.

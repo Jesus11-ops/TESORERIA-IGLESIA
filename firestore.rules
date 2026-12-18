@@ -129,6 +129,36 @@ service cloud.firestore {
         && montoValido('monto');
     }
 
+    // Módulo: sillas (dinero aparte de la Caja general, en efectivo y en cuenta).
+    match /sillasCreyentes/{id} {
+      allow read: if editor();
+      allow delete: if editor();
+      allow create, update: if editor()
+        && textoValido('nombre', 80)
+        && datos().sillas is int && datos().sillas >= 1
+        && datos().precio is number && datos().precio > 0;
+    }
+
+    match /sillasAbonos/{id} {
+      allow read: if editor();
+      allow delete: if editor();
+      allow create, update: if editor()
+        && datos().creyenteId is string
+        && datos().monto is number && datos().monto > 0
+        && datos().medio in ['efectivo', 'cuenta']
+        && datos().fecha is string;
+    }
+
+    match /sillasMovs/{id} {
+      allow read: if editor();
+      allow delete: if editor();
+      allow create, update: if editor()
+        && datos().tipo in ['traslado', 'gasto']
+        && datos().desde in ['efectivo', 'cuenta']
+        && datos().monto is number && datos().monto > 0
+        && datos().fecha is string;
+    }
+
     match /ajustes/{id} {
       allow read: if editor();
       allow write: if editor()

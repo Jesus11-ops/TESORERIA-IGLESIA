@@ -519,3 +519,21 @@ body.solo-lectura .entrada-check { pointer-events: none; }
 .comp-acciones { display: flex; flex-wrap: wrap; gap: 6px; }
 .comp-acciones a { text-decoration: none; display: inline-flex; align-items: center; }
 .tile-valor[data-nivel] { color: var(--nivel); }
+
+/* ---------- Sillas ---------- */
+
+.botones-dinero { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin-top: 10px; }
+.filtros-sillas { margin: 10px 0 0; }
+.silla-abrir { border: 0; background: none; font: inherit; color: inherit; text-align: left; padding: 0; cursor: pointer; }
+.silla-abrir strong { text-decoration: underline; text-decoration-color: var(--borde); text-underline-offset: 3px; }
+.barra-fina { height: 6px; margin: 6px 0 0; }
+.silla-falta { display: grid; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.silla-falta small { font-size: .72rem; color: var(--muted); }
+.silla-falta strong { color: var(--rojo); }
+.silla-pagada strong { color: var(--verde); }
+.mov-traslado .mov-icono { background: var(--fondo); color: var(--primario); }
+.mov-traslado .mov-monto { color: var(--muted); }
+.filtros-medio button[aria-pressed="true"] { background: var(--primario); color: var(--primario-texto); }
+.det-acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.det-acciones .btn-whatsapp { grid-column: 1 / -1; margin-top: 0; }
+@media (max-width: 420px) { .mov.silla { flex-wrap: wrap; } .mov.silla .silla-abrir { flex-basis: calc(100% - 46px); } .mov.silla .silla-falta { margin-left: 46px; text-align: left; } }

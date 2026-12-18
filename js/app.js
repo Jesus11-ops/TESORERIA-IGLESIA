@@ -8,10 +8,11 @@ import { crearModuloOfrendas } from "./modulos/ofrendas.js";
 import { crearModuloVotos } from "./modulos/votos.js";
 import { crearModuloApuntes } from "./modulos/apuntes.js";
 import { crearModuloCompromisos } from "./modulos/compromisos.js";
+import { crearModuloSillas } from "./modulos/sillas.js";
 import { abrirReportes } from "./reportes.js";
 
 // Módulos (recuadros). Para agregar uno nuevo: crear js/modulos/<nombre>.js y sumarlo aquí.
-const MODULOS = [crearModuloCompromisos(), crearModuloOfrendas(), crearModuloVotos(), crearModuloApuntes()];
+const MODULOS = [crearModuloCompromisos(), crearModuloOfrendas(), crearModuloVotos(), crearModuloSillas(), crearModuloApuntes()];
 // Módulos que ve el usuario actual (los lectores solo ven los marcados con paraLectores).
 let modulosActivos = MODULOS;
 
