@@ -25,6 +25,8 @@ const idCajaAbono = id => `silla_${id}`;
 const idCajaGasto = id => `sillagasto_${id}`;
 
 const porFecha = (a, b) => a.fecha.localeCompare(b.fecha) || a.creadoEn - b.creadoEn;
+// Cuántos creyentes y movimientos se ven en la pantalla; el resto, en "Ver todos".
+const LIMITE = 5;
 const sillasTexto = n => (n === 1 ? "1 silla" : `${n} sillas`);
 
 const HTML = `
@@ -77,22 +79,42 @@ const HTML = `
       <button class="btn btn-chico btn-ingreso-suave solo-editor" type="button" data-s="agregar">+ Agregar</button>
     </div>
     <input type="search" data-s="buscar" placeholder="Buscar por nombre…" aria-label="Buscar creyente">
+    <p class="ayuda" data-s="ayuda-lista">Los últimos registrados salen primero. Toca un nombre para ver sus abonos y fechas.</p>
+    <ul class="lista" data-s="lista"></ul>
+    <p class="muted vacio" data-s="vacia">Agrega al primer creyente con el botón “+ Agregar”.</p>
+    <button class="btn btn-ver-todos" type="button" data-s="ver-creyentes"></button>
+  </section>
+
+  <section class="card">
+    <h3>Movimientos del dinero</h3>
+    <p class="ayuda">Abonos, retiros de la cuenta, consignaciones y gastos. Lo último registrado sale primero.</p>
+    <ul class="lista" data-s="movs"></ul>
+    <p class="muted vacio" data-s="movs-vacia">Todavía no hay movimientos.</p>
+    <button class="btn btn-ver-todos" type="button" data-s="ver-movs"></button>
+  </section>
+
+  <dialog class="dlg-completo" data-s="dlg-creyentes">
+    <div class="dlg-cabecera">
+      <h2>🪑 Creyentes <small data-s="todos-cuenta"></small></h2>
+      <button class="btn btn-chico" type="button" data-s="cerrar-creyentes">✕ Cerrar</button>
+    </div>
+    <input type="search" data-s="buscar-todos" placeholder="Buscar por nombre…" aria-label="Buscar creyente">
     <div class="filtros filtros-sillas" role="group" aria-label="Filtrar creyentes">
       <button type="button" data-sf="todos" aria-pressed="true">Todos</button>
       <button type="button" data-sf="debe" aria-pressed="false">Deben</button>
       <button type="button" data-sf="pagado" aria-pressed="false">Pagados</button>
     </div>
-    <p class="ayuda">Toca un nombre para ver sus abonos y fechas.</p>
-    <ul class="lista" data-s="lista"></ul>
-    <p class="muted vacio" data-s="vacia">Agrega al primer creyente con el botón “+ Agregar”.</p>
-  </section>
+    <ul class="lista" data-s="lista-todos"></ul>
+    <p class="muted vacio" data-s="vacia-todos">Nadie coincide con la búsqueda.</p>
+  </dialog>
 
-  <section class="card">
-    <h3>Movimientos del dinero</h3>
-    <p class="ayuda">Abonos, retiros de la cuenta, consignaciones y gastos, del más reciente al más antiguo.</p>
-    <ul class="lista" data-s="movs"></ul>
-    <p class="muted vacio" data-s="movs-vacia">Todavía no hay movimientos.</p>
-  </section>
+  <dialog class="dlg-completo" data-s="dlg-movs">
+    <div class="dlg-cabecera">
+      <h2>Movimientos <small data-s="movs-cuenta"></small></h2>
+      <button class="btn btn-chico" type="button" data-s="cerrar-movs">✕ Cerrar</button>
+    </div>
+    <ul class="lista" data-s="movs-todos"></ul>
+  </dialog>
 
   <dialog data-s="dlg-creyente">
     <form data-s="form-creyente">
@@ -371,77 +393,98 @@ export function crearModuloSillas() {
     alCambiar?.();
   }
 
-  function renderCreyentes(cuentas) {
-    const texto = q("buscar").value.trim().toLowerCase();
-    const visibles = cuentas
-      .filter(x => !texto || x.c.nombre.toLowerCase().includes(texto))
-      .filter(x => filtro === "todos" || (filtro === "pagado" ? x.estado === "pagado" : x.estado !== "pagado"))
-      .sort((a, b) => a.c.nombre.localeCompare(b.c.nombre, "es"));
+  // Lo último registrado primero.
+  const recientes = (a, b) => (b.creadoEn || 0) - (a.creadoEn || 0) || (b.fecha || "").localeCompare(a.fecha || "");
 
-    q("vacia").hidden = visibles.length > 0;
-    q("vacia").textContent = creyentes.length ? "Nadie coincide con la búsqueda." : "Agrega al primer creyente con el botón “+ Agregar”.";
-    q("lista").replaceChildren(...visibles.map(x => {
-      const pct = x.total ? x.abonado / x.total : null;
-      const chip = x.estado === "pagado" ? `Pagado completo · ${fechaLegible(x.fechaCompleto)}`
-        : x.estado === "abonando" ? `Abonando · último abono ${fechaLegible(x.ultimo)}`
-        : "Sin abonos todavía";
-      return el("li", { class: "mov silla" },
-        el("span", { class: "mov-icono silla-icono", text: "🪑" }),
-        el("button", { class: "mov-info silla-abrir", type: "button", onclick: () => abrirDetalle(x.c) },
-          el("strong", { text: x.c.nombre }),
-          el("span", { text: `Va a dar ${sillasTexto(x.c.sillas || 1)} · ${cubiertasDe(x.c, x.abonado)} pagada(s)` }),
-          el("span", { text: `Abonado ${fmt.format(x.abonado)} de ${fmt.format(x.total)}` }),
-          el("span", { class: `chip chip-${ESTADOS[x.estado].chip}`, text: chip }),
-          el("div", { class: "barra-meta barra-fina" },
-            el("div", { "data-nivel": nivelDe(pct), style: `width:${Math.min(100, (pct || 0) * 100)}%` }))
-        ),
-        el("div", { class: x.falta ? "silla-falta" : "silla-falta silla-pagada" },
-          el("small", { text: x.falta ? "Falta" : "Listo" }),
-          el("strong", { text: x.falta ? fmt.format(x.falta) : "✓ Pagado" })
-        ),
+  function filaCreyente(x) {
+    const pct = x.total ? x.abonado / x.total : null;
+    const chip = x.estado === "pagado" ? `Pagado completo · ${fechaLegible(x.fechaCompleto)}`
+      : x.estado === "abonando" ? `Último abono · ${fechaLegible(x.ultimo)}`
+      : "Sin abonos todavía";
+    return el("li", { class: "mov silla" },
+      el("button", { class: "mov-info silla-abrir", type: "button", onclick: () => abrirDetalle(x.c) },
+        el("strong", { text: x.c.nombre }),
+        el("span", { text: `${sillasTexto(x.c.sillas || 1)} · abonado ${fmt.format(x.abonado)} de ${fmt.format(x.total)}` }),
+        el("span", { class: `chip chip-${ESTADOS[x.estado].chip}`, text: chip }),
+        el("div", { class: "barra-meta barra-fina" },
+          el("div", { "data-nivel": nivelDe(pct), style: `width:${Math.min(100, (pct || 0) * 100)}%` }))
+      ),
+      el("div", { class: x.falta ? "silla-lado" : "silla-lado silla-pagada" },
+        el("small", { text: x.falta ? "Falta" : "Listo" }),
+        el("strong", { text: x.falta ? fmt.format(x.falta) : "✓ Pagado" }),
         x.falta > 0 && el("button", {
           class: "btn btn-chico btn-ingreso-suave solo-editor", type: "button", text: "Abonar",
           "aria-label": `Registrar abono de ${x.c.nombre}`, onclick: () => abrirAbono(x.c)
         })
+      )
+    );
+  }
+
+  function renderCreyentes(cuentas) {
+    const ordenados = [...cuentas].sort((a, b) => recientes(a.c, b.c));
+    const coincide = (x, texto) => !texto || x.c.nombre.toLowerCase().includes(texto);
+
+    // En la pantalla: los últimos registrados, o todo lo que coincida con la búsqueda.
+    const texto = q("buscar").value.trim().toLowerCase();
+    const visibles = texto ? ordenados.filter(x => coincide(x, texto)) : ordenados.slice(0, LIMITE);
+    q("vacia").hidden = visibles.length > 0;
+    q("vacia").textContent = creyentes.length ? "Nadie coincide con la búsqueda." : "Agrega al primer creyente con el botón “+ Agregar”.";
+    q("lista").replaceChildren(...visibles.map(filaCreyente));
+    q("ayuda-lista").hidden = !creyentes.length;
+    q("ver-creyentes").hidden = Boolean(texto) || ordenados.length <= LIMITE;
+    q("ver-creyentes").textContent = `Ver todos los creyentes (${ordenados.length}) →`;
+
+    // En "Ver todos": la lista completa con búsqueda y filtros.
+    const textoTodos = q("buscar-todos").value.trim().toLowerCase();
+    const todos = ordenados
+      .filter(x => coincide(x, textoTodos))
+      .filter(x => filtro === "todos" || (filtro === "pagado" ? x.estado === "pagado" : x.estado !== "pagado"));
+    q("todos-cuenta").textContent = `(${todos.length} de ${ordenados.length})`;
+    q("vacia-todos").hidden = todos.length > 0;
+    q("lista-todos").replaceChildren(...todos.map(filaCreyente));
+  }
+
+  function filaMov(m) {
+    if (m.clase === "abono") {
+      const nombre = creyentes.find(c => c.id === m.creyenteId)?.nombre || m.nombre;
+      return el("li", { class: "mov mov-ingreso" },
+        el("span", { class: "mov-icono", text: "↑" }),
+        el("div", { class: "mov-info" },
+          el("strong", { text: `Abono · ${nombre}` }),
+          el("span", { text: `${fechaLegible(m.fecha)} · ${MEDIOS[m.medio]}${m.nota ? ` · ${m.nota}` : ""}` })
+        ),
+        el("span", { class: "mov-monto", text: `+${fmt.format(m.monto)}` }),
+        el("button", { class: "mov-borrar", type: "button", title: "Eliminar", text: "✕", "aria-label": `Eliminar abono de ${nombre}`, onclick: () => eliminarAbono(m) })
       );
-    }));
+    }
+    const traslado = m.clase === "traslado";
+    const titulo = traslado
+      ? (m.desde === "cuenta" ? "Retiro: de la cuenta a efectivo" : "Consignación: de efectivo a la cuenta")
+      : `Gasto · ${m.descripcion}`;
+    const detalle = traslado ? m.descripcion : `Salió de ${m.desde === "cuenta" ? "la cuenta" : "efectivo"}`;
+    return el("li", { class: traslado ? "mov mov-traslado" : "mov mov-egreso" },
+      el("span", { class: "mov-icono", text: traslado ? "⇄" : "↓" }),
+      el("div", { class: "mov-info" },
+        el("strong", { text: titulo }),
+        el("span", { text: detalle ? `${fechaLegible(m.fecha)} · ${detalle}` : fechaLegible(m.fecha) })
+      ),
+      el("span", { class: "mov-monto", text: traslado ? fmt.format(m.monto) : `−${fmt.format(m.monto)}` }),
+      el("button", { class: "mov-borrar", type: "button", title: "Eliminar", text: "✕", "aria-label": `Eliminar ${titulo}`, onclick: () => eliminarMov(m) })
+    );
   }
 
   function renderMovs() {
-    const nombreDe = a => creyentes.find(c => c.id === a.creyenteId)?.nombre || a.nombre;
     const todos = [
       ...abonos.map(a => ({ ...a, clase: "abono" })),
       ...movs.map(m => ({ ...m, clase: m.tipo }))
-    ].sort((a, b) => porFecha(b, a));
+    ].sort(recientes);
 
     q("movs-vacia").hidden = todos.length > 0;
-    q("movs").replaceChildren(...todos.map(m => {
-      if (m.clase === "abono") {
-        return el("li", { class: "mov mov-ingreso" },
-          el("span", { class: "mov-icono", text: "↑" }),
-          el("div", { class: "mov-info" },
-            el("strong", { text: `Abono · ${nombreDe(m)}` }),
-            el("span", { text: `${fechaLegible(m.fecha)} · ${MEDIOS[m.medio]}${m.nota ? ` · ${m.nota}` : ""}` })
-          ),
-          el("span", { class: "mov-monto", text: `+${fmt.format(m.monto)}` }),
-          el("button", { class: "mov-borrar", type: "button", title: "Eliminar", text: "✕", "aria-label": `Eliminar abono de ${nombreDe(m)}`, onclick: () => eliminarAbono(m) })
-        );
-      }
-      const traslado = m.clase === "traslado";
-      const titulo = traslado
-        ? (m.desde === "cuenta" ? "Retiro: de la cuenta a efectivo" : "Consignación: de efectivo a la cuenta")
-        : `Gasto · ${m.descripcion}`;
-      const detalle = traslado ? m.descripcion : `Salió de ${m.desde === "cuenta" ? "la cuenta" : "efectivo"}`;
-      return el("li", { class: traslado ? "mov mov-traslado" : "mov mov-egreso" },
-        el("span", { class: "mov-icono", text: traslado ? "⇄" : "↓" }),
-        el("div", { class: "mov-info" },
-          el("strong", { text: titulo }),
-          el("span", { text: detalle ? `${fechaLegible(m.fecha)} · ${detalle}` : fechaLegible(m.fecha) })
-        ),
-        el("span", { class: "mov-monto", text: traslado ? fmt.format(m.monto) : `−${fmt.format(m.monto)}` }),
-        el("button", { class: "mov-borrar", type: "button", title: "Eliminar", text: "✕", "aria-label": `Eliminar ${titulo}`, onclick: () => eliminarMov(m) })
-      );
-    }));
+    q("movs").replaceChildren(...todos.slice(0, LIMITE).map(filaMov));
+    q("ver-movs").hidden = todos.length <= LIMITE;
+    q("ver-movs").textContent = `Ver todos los movimientos (${todos.length}) →`;
+    q("movs-cuenta").textContent = `(${todos.length})`;
+    q("movs-todos").replaceChildren(...todos.map(filaMov));
   }
 
   // ---------- Detalle de un creyente ----------
@@ -493,7 +536,7 @@ export function crearModuloSillas() {
         }),
         el("button", { class: "mov-borrar", type: "button", title: "Eliminar", text: "✕", "aria-label": `Eliminar abono del ${fechaLegible(a.fecha)}`, onclick: () => eliminarAbono(a) })
       );
-    }));
+    }).reverse());
   }
 
   // ---------- Creyentes ----------
@@ -795,6 +838,11 @@ export function crearModuloSillas() {
   // ---------- Eventos ----------
 
   q("buscar").addEventListener("input", render);
+  q("buscar-todos").addEventListener("input", render);
+  q("ver-creyentes").addEventListener("click", () => q("dlg-creyentes").showModal());
+  q("cerrar-creyentes").addEventListener("click", () => q("dlg-creyentes").close());
+  q("ver-movs").addEventListener("click", () => q("dlg-movs").showModal());
+  q("cerrar-movs").addEventListener("click", () => q("dlg-movs").close());
   $$("[data-sf]", seccion).forEach(b => b.addEventListener("click", () => {
     filtro = b.dataset.sf;
     $$("[data-sf]", seccion).forEach(x => x.setAttribute("aria-pressed", x === b));
