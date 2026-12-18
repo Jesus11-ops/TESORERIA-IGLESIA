@@ -61,6 +61,11 @@ async function crearStoreFirebase() {
     nuevoId(col) {
       return fs.doc(fs.collection(db, col)).id;
     },
+    // Lectura única de toda una colección (para el respaldo).
+    async leerTodo(col) {
+      const snap = await fs.getDocs(fs.collection(db, col));
+      return snap.docs.map(normalizar);
+    },
 
     // ops: [{ op: "set" | "merge" | "delete", col, id, data }]
     lote(ops) {
@@ -112,6 +117,9 @@ function crearStoreDemo() {
       const quitar = oir(col, enviar);
       enviar(leer(col));
       return quitar;
+    },
+    async leerTodo(col) {
+      return leer(col);
     },
     nuevoId() {
       return crypto.randomUUID().replace(/-/g, "").slice(0, 20);

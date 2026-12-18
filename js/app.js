@@ -94,7 +94,7 @@ function render() {
   renderLista();
   const hoy = new Date();
   $("#titulo-analisis").textContent = `💡 Análisis de ${MESES[hoy.getMonth()].toLowerCase()}`;
-  renderConsejos($("#consejos-caja"), consejosCaja(hoy.getFullYear(), hoy.getMonth()));
+  renderConsejos($("#consejos-caja"), [...consejosCaja(hoy.getFullYear(), hoy.getMonth()), ...avisoRespaldo()]);
 }
 
 const claveMes = (año, mes) => `${año}-${String(mes + 1).padStart(2, "0")}`;
@@ -164,6 +164,21 @@ function consejosCaja(año, mes) {
     });
   }
   return lista;
+}
+
+function diasDesde(iso) {
+  return Math.floor((new Date(`${hoyISO()}T00:00:00Z`) - new Date(`${iso}T00:00:00Z`)) / 86400000);
+}
+
+function avisoRespaldo() {
+  const ultimo = ajustes.ultimoRespaldo;
+  if (ultimo && diasDesde(ultimo) <= 30) return [];
+  return [{
+    nivel: "atencion",
+    texto: ultimo
+      ? `Hace ${diasDesde(ultimo)} días que no se descarga un respaldo de los datos. Hazlo desde ⚙ Ajustes.`
+      : "Todavía no se ha descargado ningún respaldo de los datos. Hazlo desde ⚙ Ajustes."
+  }];
 }
 
 function contar(n) {
@@ -291,6 +306,9 @@ async function eliminar(m) {
 
 function abrirAjustes() {
   $("#umbral").value = fmtNum.format(ajustes.umbralVerde);
+  $("#ultimo-respaldo").textContent = ajustes.ultimoRespaldo
+    ? `Último respaldo: ${fechaLegible(ajustes.ultimoRespaldo)}.`
+    : "Todavía no se ha descargado ningún respaldo.";
   $("#dlg-ajustes").showModal();
 }
 
@@ -305,6 +323,45 @@ async function guardarAjustes(ev) {
   } catch (e) {
     console.error(e);
     toast("No se pudieron guardar los ajustes", true);
+  }
+}
+
+// ---------- Respaldo ----------
+
+// Todas las colecciones de la base de datos. Al crear un módulo nuevo, sumar aquí las suyas.
+const COLECCIONES = [
+  "movimientos", "conceptos", "ajustes",
+  "cultos", "ofrendas",
+  "creyentes", "votosPagos",
+  "compromisos", "compromisosCumplidos",
+  "apuntes", "apuntesEntradas",
+  "sillasCreyentes", "sillasAbonos", "sillasMovs"
+];
+
+async function descargarRespaldo() {
+  const btn = $("#btn-respaldo");
+  btn.disabled = true;
+  try {
+    const datos = {};
+    for (const col of COLECCIONES) datos[col] = await store.leerTodo(col);
+    const registros = Object.values(datos).reduce((s, d) => s + d.length, 0);
+    const respaldo = { app: "Tesorería", iglesia: NOMBRE_IGLESIA, fecha: new Date().toISOString(), registros, datos };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(respaldo, null, 2)], { type: "application/json" }));
+    const enlace = el("a", { href: url, download: `Respaldo-Tesoreria-${hoyISO()}.json` });
+    document.body.append(enlace);
+    enlace.click();
+    enlace.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+    const hoy = hoyISO();
+    await sinEsperarDeMas(store.combinar("ajustes", "general", { umbralVerde: ajustes.umbralVerde, ultimoRespaldo: hoy }));
+    $("#ultimo-respaldo").textContent = `Último respaldo: ${fechaLegible(hoy)}.`;
+    toast(`Respaldo descargado: ${registros} registros`);
+  } catch (e) {
+    console.error(e);
+    toast("No se pudo descargar el respaldo. Revisa tu conexión.", true);
+  } finally {
+    btn.disabled = false;
   }
 }
 
@@ -492,6 +549,7 @@ async function iniciar() {
   });
   $("#form-ajustes").addEventListener("submit", guardarAjustes);
   $("#btn-ajustes").addEventListener("click", abrirAjustes);
+  $("#btn-respaldo").addEventListener("click", descargarRespaldo);
   $("#btn-cancelar-ajustes").addEventListener("click", () => $("#dlg-ajustes").close());
   $("#btn-salir").addEventListener("click", () => store.logout());
   $("#btn-instalar").addEventListener("click", instalar);

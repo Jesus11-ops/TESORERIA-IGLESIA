@@ -26,6 +26,7 @@ App web instalable (PWA) para la tesorería de la IPUC Central Sahagún – Dist
   - Lo que no se marca como realizado sigue saliendo como **vencido** hasta que se haga. El Inicio avisa cuando hay algo vencido o por vencer en 3 días.
   - Al marcarlo realizado se puede registrar el egreso en la Caja general.
   - Botón **Google Calendar** para que el celular recuerde cada mes.
+- **💾 Respaldo** (en ⚙ Ajustes, solo editores): descarga en un archivo `.json` todo lo registrado en todos los módulos. Conviene hacerlo una vez al mes y guardarlo en Drive o en el correo; la Caja general lo recuerda si pasa más de un mes. Al crear un módulo nuevo hay que sumar sus colecciones a `COLECCIONES` en `js/app.js`.
 - **🪑 Sillas**: lista de los creyentes que se comprometieron a dar sillas ($200.000 cada una, el valor se puede cambiar por persona).
   - De cada uno: cuántas sillas va a dar, cuántas ya quedaron pagadas, el total, lo abonado, lo que falta, la fecha del último abono y la fecha en que pagó completo.
   - Se puede pagar completo o por abonos, y cada abono dice si fue en **efectivo** o en **cuenta**. No deja abonar más de lo que falta.
