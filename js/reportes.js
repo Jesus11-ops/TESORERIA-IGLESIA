@@ -94,9 +94,8 @@ function crearDialogo() {
 
 const celdaTexto = (v, dinero) => (typeof v === "number" && dinero ? fmt.format(v) : v ?? "");
 
-function imprimir(rep) {
-  document.getElementById("reporte-impresion")?.remove();
-  const hoja = el("div", { id: "reporte-impresion", class: rep.horizontal ? "rep-horizontal" : null },
+function hojaReporte(rep) {
+  return el("article", { class: rep.horizontal ? "rep-doc rep-horizontal" : "rep-doc" },
     el("header", { class: "rep-cabecera" },
       el("img", { src: "icons/icon-192.png", alt: "", width: "64", height: "64" }),
       el("div", {},
@@ -122,13 +121,25 @@ function imprimir(rep) {
               el("td", { class: t.columnas[i].dinero ? "num" : null, text: celdaTexto(v, t.columnas[i].dinero) }))))
           )
         : el("p", { class: "rep-vacio", text: "Sin datos en este periodo." })
-    )),
+    ))
+  );
+}
+
+function imprimir(rep) {
+  imprimirReportes([rep], `${rep.titulo} - ${rep.subtitulo}`);
+}
+
+// Imprime uno o varios reportes seguidos (cada uno empieza en hoja nueva).
+// nombre es el que sugiere el navegador para el PDF.
+export function imprimirReportes(reportes, nombre) {
+  document.getElementById("reporte-impresion")?.remove();
+  const hoja = el("div", { id: "reporte-impresion" },
+    reportes.map(hojaReporte),
     el("footer", { class: "rep-pie", text: `Generado el ${fechaLegible(hoyISO())} · Tesorería ${NOMBRE_IGLESIA}` })
   );
   document.body.append(hoja);
 
-  // El título de la página es el nombre que sugiere el navegador para el PDF.
-  document.title = `${rep.titulo} - ${rep.subtitulo}`;
+  document.title = nombre;
   const restaurar = () => { document.title = TITULO_APP; };
   window.addEventListener("afterprint", restaurar, { once: true });
   setTimeout(() => { window.print(); setTimeout(restaurar, 2000); }, 100);

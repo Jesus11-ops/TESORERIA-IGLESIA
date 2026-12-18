@@ -364,6 +364,7 @@ input[type="search"] { margin-top: 4px; }
   @page { margin: 14mm 12mm; }
   @page horizontal { size: landscape; margin: 10mm; }
   .rep-horizontal { page: horizontal; }
+  .rep-doc + .rep-doc { break-before: page; }
   .rep-horizontal .rep-tabla { font-size: 8pt; }
   html, body { background: #fff !important; color: #000 !important; }
   body > *:not(#reporte-impresion) { display: none !important; }

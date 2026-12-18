@@ -9,7 +9,7 @@ import { crearModuloVotos } from "./modulos/votos.js";
 import { crearModuloApuntes } from "./modulos/apuntes.js";
 import { crearModuloCompromisos } from "./modulos/compromisos.js";
 import { crearModuloSillas } from "./modulos/sillas.js";
-import { abrirReportes } from "./reportes.js";
+import { abrirReportes, imprimirReportes } from "./reportes.js";
 
 // Módulos (recuadros). Para agregar uno nuevo: crear js/modulos/<nombre>.js y sumarlo aquí.
 const MODULOS = [crearModuloCompromisos(), crearModuloOfrendas(), crearModuloVotos(), crearModuloSillas(), crearModuloApuntes()];
@@ -27,7 +27,7 @@ const ESTADOS = {
   rojo:    "Sin fondos"
 };
 
-const ORIGENES = { ofrendas: "Ofrendas por culto", votos: "Votos mensuales", compromisos: "Compromisos" };
+const ORIGENES = { ofrendas: "Ofrendas por culto", votos: "Votos mensuales", compromisos: "Compromisos", sillas: "Sillas" };
 
 let store;
 let movimientos = [];
@@ -338,8 +338,51 @@ const COLECCIONES = [
   "sillasCreyentes", "sillasAbonos", "sillasMovs"
 ];
 
+async function marcarRespaldo() {
+  const hoy = hoyISO();
+  await sinEsperarDeMas(store.combinar("ajustes", "general", { umbralVerde: ajustes.umbralVerde, ultimoRespaldo: hoy }));
+  $("#ultimo-respaldo").textContent = `Último respaldo: ${fechaLegible(hoy)}.`;
+}
+
+// PDF con la Caja general y todos los módulos, año por año, desde el primer registro.
+async function respaldoPdf() {
+  try {
+    const añoActual = new Date().getFullYear();
+    const primero = movimientos.reduce((min, m) => Math.min(min, Number(m.fecha.slice(0, 4)) || añoActual), añoActual);
+    const ingresos = sumar(movimientos, "ingreso"), egresos = sumar(movimientos, "egreso");
+    const reportes = [{
+      titulo: "Respaldo completo de la tesorería",
+      subtitulo: `Al ${fechaLegible(hoyISO())}`,
+      resumen: [
+        ["Saldo actual de la Caja general", ingresos - egresos],
+        ["Ingresos registrados (todo el historial)", ingresos],
+        ["Egresos registrados (todo el historial)", egresos],
+        ["Años incluidos", primero === añoActual ? String(añoActual) : `${primero} a ${añoActual}`]
+      ],
+      tablas: [{
+        titulo: "Contenido",
+        columnas: [{ titulo: "Año" }, { titulo: "Reportes" }],
+        filas: Array.from({ length: añoActual - primero + 1 }, (_, i) => [
+          String(añoActual - i), ["Caja general", ...MODULOS.filter(m => m.generarReporte).map(m => m.titulo)].join(", ")
+        ])
+      }]
+    }];
+    for (let año = añoActual; año >= primero; año--) {
+      const p = { tipo: "año", valor: String(año), prefijo: String(año), año, etiqueta: `Año ${año}` };
+      reportes.push(reporteCaja(p));
+      for (const m of MODULOS) if (m.generarReporte) reportes.push(m.generarReporte(p));
+    }
+    imprimirReportes(reportes, `Respaldo Tesoreria ${hoyISO()}`);
+    $("#dlg-ajustes").close();
+    await marcarRespaldo();
+  } catch (e) {
+    console.error(e);
+    toast("No se pudo armar el respaldo", true);
+  }
+}
+
 async function descargarRespaldo() {
-  const btn = $("#btn-respaldo");
+  const btn = $("#btn-respaldo-datos");
   btn.disabled = true;
   try {
     const datos = {};
@@ -352,14 +395,11 @@ async function descargarRespaldo() {
     enlace.click();
     enlace.remove();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
-
-    const hoy = hoyISO();
-    await sinEsperarDeMas(store.combinar("ajustes", "general", { umbralVerde: ajustes.umbralVerde, ultimoRespaldo: hoy }));
-    $("#ultimo-respaldo").textContent = `Último respaldo: ${fechaLegible(hoy)}.`;
-    toast(`Respaldo descargado: ${registros} registros`);
+    await marcarRespaldo();
+    toast(`Copia descargada: ${registros} registros`);
   } catch (e) {
     console.error(e);
-    toast("No se pudo descargar el respaldo. Revisa tu conexión.", true);
+    toast("No se pudo descargar la copia. Revisa tu conexión.", true);
   } finally {
     btn.disabled = false;
   }
@@ -549,7 +589,8 @@ async function iniciar() {
   });
   $("#form-ajustes").addEventListener("submit", guardarAjustes);
   $("#btn-ajustes").addEventListener("click", abrirAjustes);
-  $("#btn-respaldo").addEventListener("click", descargarRespaldo);
+  $("#btn-respaldo").addEventListener("click", respaldoPdf);
+  $("#btn-respaldo-datos").addEventListener("click", descargarRespaldo);
   $("#btn-cancelar-ajustes").addEventListener("click", () => $("#dlg-ajustes").close());
   $("#btn-salir").addEventListener("click", () => store.logout());
   $("#btn-instalar").addEventListener("click", instalar);

@@ -1,6 +1,7 @@
 // Módulo: sillas. Cada creyente se compromete con una o más sillas y las paga completas o por abonos.
-// Este dinero se lleva aparte de la Caja general y se separa en efectivo y en cuenta, con traslados
-// (retiro de la cuenta o consignación) y gastos (por ejemplo, el pago de las sillas).
+// Cada abono entra a la Caja general como ingreso "Sillas" y cada gasto sale como egreso.
+// Aquí además se separa el dinero en efectivo y en cuenta, con traslados (retiro de la cuenta
+// o consignación) que no cambian el total de la caja.
 import {
   $, $$, el, fmt, toast, hoyISO, fechaLegible, leerMonto, ponerMonto, formatearCampoMonto,
   sinEsperarDeMas, porcentaje, nivelDe, renderConsejos, tablaConsejos
@@ -18,6 +19,10 @@ const ESTADOS = {
   abonando: { texto: "Abonando",        chip: "naranja" },
   sin:      { texto: "Sin abonos",      chip: "rojo" }
 };
+
+// Movimientos de la Caja general que corresponden a cada abono y a cada gasto.
+const idCajaAbono = id => `silla_${id}`;
+const idCajaGasto = id => `sillagasto_${id}`;
 
 const porFecha = (a, b) => a.fecha.localeCompare(b.fecha) || a.creadoEn - b.creadoEn;
 const sillasTexto = n => (n === 1 ? "1 silla" : `${n} sillas`);
@@ -218,6 +223,9 @@ export function crearModuloSillas() {
   let abonoPara = null;
   let detalleId = null;
   let movTipo = null;
+  let idsCaja = null;
+  const cargado = { abonos: false, movs: false };
+  const enviadosCaja = new Set();
   const seccion = el("section", { class: "vista", id: "mod-sillas", hidden: true });
   seccion.innerHTML = HTML;
   const q = nombre => $(`[data-s="${nombre}"]`, seccion);
@@ -594,7 +602,12 @@ export function crearModuloSillas() {
     const btn = q("abono-ok");
     btn.disabled = true;
     try {
-      await sinEsperarDeMas(store.crear("sillasAbonos", abono));
+      const id = store.nuevoId("sillasAbonos");
+      enviadosCaja.add(idCajaAbono(id));
+      await sinEsperarDeMas(store.lote([
+        { op: "set", col: "sillasAbonos", id, data: abono },
+        { op: "set", col: "movimientos", id: idCajaAbono(id), data: movimientoAbono(abono, id) }
+      ]));
       q("dlg-abono").close();
       toast(monto === falta ? `${c.nombre} pagó completo` : `Abono registrado. Le faltan ${fmt.format(falta - monto)}`);
     } catch (e) {
@@ -609,7 +622,12 @@ export function crearModuloSillas() {
     const nombre = creyentes.find(c => c.id === a.creyenteId)?.nombre || a.nombre;
     if (!confirm(`¿Eliminar el abono de ${nombre} por ${fmt.format(a.monto)} (${fechaLegible(a.fecha)})?`)) return;
     try {
-      await sinEsperarDeMas(store.eliminar("sillasAbonos", a.id));
+      // Marcado como enviado para que la sincronización no lo vuelva a crear mientras se borra.
+      enviadosCaja.add(idCajaAbono(a.id));
+      await sinEsperarDeMas(store.lote([
+        { op: "delete", col: "sillasAbonos", id: a.id },
+        { op: "delete", col: "movimientos", id: idCajaAbono(a.id) }
+      ]));
       toast("Abono eliminado");
     } catch (e) {
       console.error(e);
@@ -651,7 +669,12 @@ export function crearModuloSillas() {
     }
     const data = { tipo: movTipo === "gasto" ? "gasto" : "traslado", desde, monto, fecha: q("mov-fecha").value || hoyISO(), descripcion };
     try {
-      await sinEsperarDeMas(store.crear("sillasMovs", data));
+      const id = store.nuevoId("sillasMovs");
+      enviadosCaja.add(idCajaGasto(id));
+      await sinEsperarDeMas(store.lote([
+        { op: "set", col: "sillasMovs", id, data },
+        ...(data.tipo === "gasto" ? [{ op: "set", col: "movimientos", id: idCajaGasto(id), data: movimientoGasto(data, id) }] : [])
+      ]));
       q("dlg-mov").close();
       toast(movTipo === "gasto" ? "Gasto registrado" : movTipo === "retiro" ? "Retiro registrado: pasó a efectivo" : "Consignación registrada: pasó a la cuenta");
     } catch (e) {
@@ -664,12 +687,52 @@ export function crearModuloSillas() {
     const que = m.tipo === "gasto" ? `el gasto "${m.descripcion}"` : m.desde === "cuenta" ? "el retiro de la cuenta" : "la consignación";
     if (!confirm(`¿Eliminar ${que} por ${fmt.format(m.monto)} (${fechaLegible(m.fecha)})?`)) return;
     try {
-      await sinEsperarDeMas(store.eliminar("sillasMovs", m.id));
+      enviadosCaja.add(idCajaGasto(m.id));
+      await sinEsperarDeMas(store.lote([
+        { op: "delete", col: "sillasMovs", id: m.id },
+        ...(m.tipo === "gasto" ? [{ op: "delete", col: "movimientos", id: idCajaGasto(m.id) }] : [])
+      ]));
       toast("Movimiento eliminado");
     } catch (e) {
       console.error(e);
       toast("No se pudo eliminar", true);
     }
+  }
+
+  // ---------- Caja general ----------
+
+  function movimientoAbono(a, id) {
+    return {
+      tipo: "ingreso", monto: a.monto, categoria: "Sillas",
+      descripcion: `Abono sillas · ${a.nombre} (${MEDIOS[a.medio].toLowerCase()})`,
+      fecha: a.fecha, origen: "sillas", refId: id
+    };
+  }
+
+  function movimientoGasto(m, id) {
+    return {
+      tipo: "egreso", monto: m.monto, categoria: "Sillas",
+      descripcion: `${m.descripcion} (de ${MEDIOS[m.desde].toLowerCase()})`,
+      fecha: m.fecha, origen: "sillas", refId: id
+    };
+  }
+
+  // Abonos y gastos registrados antes de que Sillas sumara a la Caja general: les crea su
+  // movimiento. Los ids son fijos, así que repetirlo nunca duplica nada.
+  function sincronizarCaja() {
+    if (!idsCaja || !cargado.abonos || !cargado.movs) return;
+    const ops = [
+      ...abonos.filter(a => !idsCaja.has(idCajaAbono(a.id)))
+        .map(a => ({ op: "set", col: "movimientos", id: idCajaAbono(a.id), data: movimientoAbono(a, a.id) })),
+      ...movs.filter(m => m.tipo === "gasto" && !idsCaja.has(idCajaGasto(m.id)))
+        .map(m => ({ op: "set", col: "movimientos", id: idCajaGasto(m.id), data: movimientoGasto(m, m.id) }))
+    ].filter(o => !enviadosCaja.has(o.id));
+    if (!ops.length) return;
+    ops.forEach(o => enviadosCaja.add(o.id));
+    store.lote(ops).catch(e => {
+      console.error(e);
+      ops.forEach(o => enviadosCaja.delete(o.id));
+    });
   }
 
   // ---------- WhatsApp ----------
@@ -770,8 +833,12 @@ export function crearModuloSillas() {
       alCambiar = ctx.alCambiar;
       return [
         store.escuchar("sillasCreyentes", docs => { creyentes = docs; render(); }),
-        store.escuchar("sillasAbonos", docs => { abonos = docs; render(); }),
-        store.escuchar("sillasMovs", docs => { movs = docs; render(); })
+        store.escuchar("sillasAbonos", docs => { abonos = docs; cargado.abonos = true; render(); sincronizarCaja(); }),
+        store.escuchar("sillasMovs", docs => { movs = docs; cargado.movs = true; render(); sincronizarCaja(); }),
+        store.escuchar("movimientos", docs => {
+          idsCaja = new Set(docs.filter(d => d.origen === "sillas").map(d => d.id));
+          sincronizarCaja();
+        })
       ];
     },
 
